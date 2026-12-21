@@ -116,8 +116,8 @@ export default {
   placeClear: "تخطيط تلقائي",
   // Move cards
   moveCards: "نقل البطاقات",
-  // Drag a card to its new block, or click it to choose the block. The change is saved on the card.
-  moveHint: "اسحب بطاقة إلى كتلتها الجديدة، أو انقر عليها لاختيار الكتلة. يُحفظ التغيير في البطاقة.",
+  // Drag a card to its new block, or click it to see the card and choose its block. The change is saved on the card.
+  moveHint: "اسحب بطاقة إلى كتلتها الجديدة، أو انقر عليها لعرض البطاقة واختيار كتلتها. يُحفظ التغيير في البطاقة.",
   // Move “{card}”
   moveCard: "نقل «{card}»",
   // New block

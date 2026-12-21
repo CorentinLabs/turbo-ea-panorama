@@ -1,4 +1,4 @@
-// The "Move cards" mode of the map: who may use it, the dialog, the messages.
+// The "Move cards" mode of the map: who may use it, the panel, the messages.
 
 import { NONE, isStructure, parseDimension } from "./model.js";
 import { canMove, fieldMove, moveTargets, relationMove, saveCard, saveRelations } from "./moves.js";
@@ -17,6 +17,24 @@ function useRights() {
     };
   }, []);
   return (name) => !!(rights["*"] || rights[name]);
+}
+
+// Above the full screen (1150) and the side panel of the card (a drawer, 1200).
+const PANEL_LAYER = 1350;
+
+/**
+ * The open side panel of a card, if any. It holds the focus while it is open,
+ * so the move panel is drawn inside it to stay usable.
+ */
+function useCardPanel() {
+  const [paper, setPaper] = React.useState(null);
+  React.useEffect(() => {
+    const find = () => setPaper(document.querySelector(".MuiDrawer-modal .MuiDrawer-paper"));
+    find();
+    const timer = window.setInterval(find, 250);
+    return () => window.clearInterval(timer);
+  }, []);
+  return paper;
 }
 
 /**
@@ -138,7 +156,8 @@ export function useMoveCards({ on, setOn, roots, arrange, config, type, data, is
     pick: React.useCallback((group) => setDialog({ group, target: "" }), []),
     isOpen: !!dialog,
     parts: h(React.Fragment, null,
-      dialog && h(MoveDialog, {
+      dialog && h(MovePanel, {
+        key: dialog.group.cardId,
         ...dialog, t, locale, busy,
         list: list.filter((entry) => !entry.outside && entry.key !== dialog.group.from),
         // Only a card drawn in another card's block has a link to remove.
@@ -171,36 +190,57 @@ export function useMoveCards({ on, setOn, roots, arrange, config, type, data, is
   };
 }
 
-/** Choose the block, and the kind of link when the card has none yet. */
-function MoveDialog({ group, target: first, list, links, outgoing, busy, onClose, onMove, onUnlink, t, locale }) {
+/**
+ * Choose the block, and the kind of link when the card has none yet. A panel,
+ * not a dialog: the card stays open beside it and can be read or edited.
+ */
+function MovePanel({ group, target: first, list, links, outgoing, busy, onClose, onMove, onUnlink, t, locale }) {
   const [target, setTarget] = React.useState(list.find((entry) => entry.key === first) || null);
   const { relationTypes = [] } = useMetamodel();
   const [link, setLink] = React.useState(links[0]?.key || "");
-  return h(mui.Dialog, { open: true, onClose, maxWidth: "sm", fullWidth: true },
-    h(mui.DialogTitle, null, t("moveCard", { card: group.label })),
-    h(mui.DialogContent, { dividers: true },
-      h(mui.Stack, { spacing: 2, sx: { pt: 1 } },
-        h(mui.Autocomplete, {
-          options: list,
-          value: target,
-          onChange: (_event, value) => setTarget(value),
-          getOptionKey: (entry) => entry.key,
-          getOptionLabel: (entry) => entry.label,
-          isOptionEqualToValue: (a, b) => a.key === b.key,
-          renderInput: (params) => h(mui.TextField, { ...params, size: "small", label: t("moveTo"), autoFocus: true }),
-        }),
-        links.length > 1 && h(mui.TextField, {
-          select: true, size: "small", label: t("moveLink"), value: link, onChange: (event) => setLink(event.target.value),
-        }, links.map((entry) => h(mui.MenuItem, { key: entry.key, value: entry.key },
-          relationLabel(relationTypes.find((known) => known.key === entry.key) || entry, locale, !outgoing(entry))))))),
-    h(mui.DialogActions, null,
+  const cardPanel = useCardPanel();
+  return h(mui.Portal, { container: cardPanel || undefined }, h(mui.Paper, {
+    elevation: 8,
+    role: "region",
+    "aria-label": t("moveCard", { card: group.label }),
+    onKeyDown: (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose();
+      }
+    },
+    sx: {
+      position: "fixed", left: 24, bottom: 24, zIndex: PANEL_LAYER,
+      width: 380, maxWidth: "calc(100vw - 48px)", p: 2, display: "flex", flexDirection: "column", gap: 2,
+    },
+  },
+    h(mui.Box, { sx: { display: "flex", alignItems: "center", gap: 1 } },
+      h(MaterialSymbol, { icon: "pan_tool", size: 18 }),
+      h(mui.Typography, { variant: "subtitle2", noWrap: true, sx: { flex: 1 } }, t("moveCard", { card: group.label })),
+      h(mui.IconButton, { size: "small", onClick: onClose, "aria-label": t("close") }, h(MaterialSymbol, { icon: "close", size: 18 }))),
+    h(mui.Autocomplete, {
+      options: list,
+      value: target,
+      disablePortal: true,
+      onChange: (_event, value) => setTarget(value),
+      getOptionKey: (entry) => entry.key,
+      getOptionLabel: (entry) => entry.label,
+      isOptionEqualToValue: (a, b) => a.key === b.key,
+      renderInput: (params) => h(mui.TextField, { ...params, size: "small", label: t("moveTo") }),
+    }),
+    links.length > 1 && h(mui.TextField, {
+      select: true, size: "small", label: t("moveLink"), value: link, onChange: (event) => setLink(event.target.value),
+      SelectProps: { MenuProps: { disablePortal: true } },
+    }, links.map((entry) => h(mui.MenuItem, { key: entry.key, value: entry.key },
+      relationLabel(relationTypes.find((known) => known.key === entry.key) || entry, locale, !outgoing(entry))))),
+    h(mui.Box, { sx: { display: "flex", gap: 1, justifyContent: "flex-end" } },
       onUnlink && h(mui.Button, {
-        color: "error", disabled: busy, onClick: onUnlink, sx: { mr: "auto" },
+        color: "error", size: "small", disabled: busy, onClick: onUnlink, sx: { mr: "auto" },
         startIcon: h(MaterialSymbol, { icon: "link_off", size: 18 }),
       }, t("moveUnlink")),
-      h(mui.Button, { onClick: onClose }, t("cancel")),
+      h(mui.Button, { size: "small", onClick: onClose }, t("cancel")),
       h(mui.Button, {
-        variant: "contained", disabled: !target || busy,
+        size: "small", variant: "contained", disabled: !target || busy,
         onClick: () => onMove(group, target.key, links.find((entry) => entry.key === link)),
-      }, t("moveAction"))));
+      }, t("moveAction")))));
 }

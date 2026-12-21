@@ -114,12 +114,18 @@ const TITLES = {
   "& [data-card=title]:hover > span": { textDecoration: "underline" },
 };
 
-/** In the "Move cards" mode a card is dragged, or picked with a click. */
+/**
+ * In the "Move cards" mode a card is dragged, or clicked: its card opens on the
+ * side and the choice of its block stays beside it.
+ */
 function useMapActions(map, moves, onOpen) {
   const { start, overlay, justDragged } = useCardDrag({ groups: map.groups, targets: moves.targets, onMove: moves.move });
   const open = useStable((id, group) => {
     if (moves.active && group) {
-      if (!justDragged.current) moves.pick(group);
+      if (!justDragged.current) {
+        onOpen(id);
+        moves.pick(group);
+      }
     } else onOpen(id);
   });
   return { start, overlay, open };

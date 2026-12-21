@@ -57,7 +57,7 @@ export default {
   placePreset: "Disposición clásica",
   placeClear: "Disposición automática",
   moveCards: "Mover fichas",
-  moveHint: "Arrastre una ficha a su nuevo bloque o haga clic en ella para elegir el bloque. El cambio se guarda en la ficha.",
+  moveHint: "Arrastre una ficha a su nuevo bloque o haga clic en ella para ver la ficha y elegir su bloque. El cambio se guarda en la ficha.",
   moveCard: "Mover «{card}»",
   moveTo: "Nuevo bloque",
   moveLink: "Relación",

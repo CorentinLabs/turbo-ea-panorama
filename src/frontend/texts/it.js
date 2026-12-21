@@ -57,7 +57,7 @@ export default {
   placePreset: "Disposizione classica",
   placeClear: "Disposizione automatica",
   moveCards: "Sposta schede",
-  moveHint: "Trascina una scheda nel nuovo blocco oppure fai clic su di essa per scegliere il blocco. La modifica viene salvata nella scheda.",
+  moveHint: "Trascina una scheda nel nuovo blocco oppure fai clic su di essa per vedere la scheda e scegliere il blocco. La modifica viene salvata nella scheda.",
   moveCard: "Sposta «{card}»",
   moveTo: "Nuovo blocco",
   moveLink: "Relazione",

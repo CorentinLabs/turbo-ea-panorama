@@ -64,7 +64,7 @@ Needs Turbo EA 2.247.0 or later.
 The hand in the title bar switches this mode on and off.
 
 - **Drag** a card to another block: its link is replaced, and keeps its attributes, description and dates.
-- Or **click** the card and choose the block in a list. This also works by keyboard and on touch screens.
+- Or **click** the card: it opens on the side, where you can read and edit it, and a small panel at the bottom of the page lets you choose its block. This also works by keyboard and on touch screens.
 - **Remove the link**: drop the card among those not placed, or use the button in the same window.
 - **Undo** is offered after each change.
 

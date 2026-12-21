@@ -57,7 +57,7 @@ export default {
   placePreset: "Disposition classique",
   placeClear: "Disposition automatique",
   moveCards: "Déplacer des fiches",
-  moveHint: "Faites glisser une fiche vers son nouveau bloc, ou cliquez dessus pour choisir le bloc. Le changement est enregistré sur la fiche.",
+  moveHint: "Faites glisser une fiche vers son nouveau bloc, ou cliquez dessus pour voir la fiche et choisir son bloc. Le changement est enregistré sur la fiche.",
   moveCard: "Déplacer « {card} »",
   moveTo: "Nouveau bloc",
   moveLink: "Lien",

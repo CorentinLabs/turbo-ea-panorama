@@ -116,8 +116,8 @@ export default {
   placeClear: "自动布局",
   // Move cards
   moveCards: "移动卡片",
-  // Drag a card to its new block, or click it to choose the block. The change is saved on the card.
-  moveHint: "将卡片拖到新的区块，或点击卡片选择区块。更改会保存到卡片中。",
+  // Drag a card to its new block, or click it to see the card and choose its block. The change is saved on the card.
+  moveHint: "将卡片拖到新的区块，或点击卡片以查看卡片并选择其区块。更改会保存到卡片中。",
   // Move “{card}”
   moveCard: "移动“{card}”",
   // New block

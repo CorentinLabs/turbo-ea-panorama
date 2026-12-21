@@ -3,6 +3,11 @@
 All notable changes to this extension are documented here, newest first, in
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [1.0.1] - 2026-12-21
+
+### Changed
+- While moving cards, a click on a card opens it on the side, as everywhere else, so it can be read and edited. The choice of its block opens in a small panel at the bottom of the page instead of a window in the middle of the screen.
+
 ## [1.0.0] - 2026-12-21
 
 First public release.

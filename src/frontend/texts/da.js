@@ -57,7 +57,7 @@ export default {
   placePreset: "Klassisk layout",
   placeClear: "Automatisk layout",
   moveCards: "Flyt kort",
-  moveHint: "Træk et kort til dets nye blok, eller klik på det for at vælge blokken. Ændringen gemmes på kortet.",
+  moveHint: "Træk et kort til dets nye blok, eller klik på det for at se kortet og vælge dets blok. Ændringen gemmes på kortet.",
   moveCard: "Flyt »{card}«",
   moveTo: "Ny blok",
   moveLink: "Relation",

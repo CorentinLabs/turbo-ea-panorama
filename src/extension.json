@@ -1,7 +1,7 @@
 {
   "key": "local-corentinlabs--panorama-wide",
   "name": "Panorama Wide",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "vendor": "CorentinLabs",
   "license": "MIT",
   "summary": "The whole landscape on one screen, cards moved by drag and drop, full-screen cards and larger reports.",

@@ -57,7 +57,7 @@ export default {
   placePreset: "Classic layout",
   placeClear: "Automatic layout",
   moveCards: "Move cards",
-  moveHint: "Drag a card to its new block, or click it to choose the block. The change is saved on the card.",
+  moveHint: "Drag a card to its new block, or click it to see the card and choose its block. The change is saved on the card.",
   moveCard: "Move “{card}”",
   moveTo: "New block",
   moveLink: "Link",

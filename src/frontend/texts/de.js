@@ -57,7 +57,7 @@ export default {
   placePreset: "Klassische Anordnung",
   placeClear: "Automatische Anordnung",
   moveCards: "Karten verschieben",
-  moveHint: "Ziehen Sie eine Karte in ihren neuen Block oder klicken Sie darauf, um den Block zu wählen. Die Änderung wird auf der Karte gespeichert.",
+  moveHint: "Ziehen Sie eine Karte in ihren neuen Block oder klicken Sie darauf, um die Karte zu sehen und ihren Block zu wählen. Die Änderung wird auf der Karte gespeichert.",
   moveCard: "„{card}“ verschieben",
   moveTo: "Neuer Block",
   moveLink: "Beziehung",
