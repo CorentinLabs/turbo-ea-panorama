@@ -1,0 +1,6 @@
+# Screenshots of real data: never in the repository.
+captures/
+# The signed files are in the releases.
+dist/
+*.key
+.DS_Store
