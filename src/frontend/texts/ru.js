@@ -28,6 +28,98 @@ export default {
   layoutSunburst: "Солнечная диаграмма",
   // Sankey diagram
   layoutSankey: "Диаграмма Сэнки",
+  // View
+  view: "Вид",
+  // Maps
+  familyMap: "Карты",
+  // Links
+  familyLinks: "Связи",
+  // Cross
+  familyCross: "Пересечение",
+  // Network
+  layoutNetwork: "Сеть",
+  // Cross grid
+  layoutGrid: "Перекрёстная таблица",
+  // Cards in nested blocks
+  layoutPlanHelp: "Карточки во вложенных блоках",
+  // Blocks as columns, like a capability map
+  layoutColumnsHelp: "Блоки в колонках, как карта возможностей",
+  // Blocks as rings, zoom by clicking
+  layoutSunburstHelp: "Блоки кольцами, масштаб по щелчку",
+  // Pairs of linked cards around a circle
+  layoutChordHelp: "Пары связанных карточек по кругу",
+  // Flows from the blocks to the linked cards, level by level
+  layoutSankeyHelp: "Потоки от блоков к связанным карточкам, уровень за уровнем",
+  // All the cards on one map, linked ones close together, with the groups they form
+  layoutNetworkHelp: "Все карточки на одной карте, связанные рядом, с образуемыми группами",
+  // Cards in the cells of two dimensions of your choice
+  layoutGridHelp: "Карточки в ячейках двух измерений на выбор",
+  // Rows
+  gridRows: "Строки",
+  // Columns
+  gridCols: "Столбцы",
+  // Swap rows and columns
+  gridSwap: "Поменять строки и столбцы",
+  // Cells
+  gridCells: "Ячейки",
+  // Cards
+  gridCards: "Карточки",
+  // Number
+  gridCount: "Число",
+  // Show “Not set”
+  gridEmpty: "Показывать «Не задано»",
+  // {n} cards have no value for the rows or the columns.
+  gridLeft: "У {n} карточек нет значения для строк или столбцов.",
+  // Show only this one
+  gridOnlyThis: "Показать только это",
+  // Show them all
+  gridShowAll: "Показать все",
+  // With the cards of
+  netWith: "С карточками типа",
+  // Colour
+  netColor: "Цвет",
+  // Groups found
+  netGroups: "Найденные группы",
+  // Card type
+  netType: "Тип карточки",
+  // Colour cards by
+  netCard: "Цвет карточек по",
+  // Size
+  netSize: "Размер",
+  // Number of links
+  netSizeLinks: "Число связей",
+  // Bridge between groups
+  netSizeBridges: "Мост между группами",
+  // Hubs
+  netHubs: "Узлы-хабы",
+  // All kept
+  netHubsKeep: "Все оставлены",
+  // Left out above {n} links
+  netHubsAbove: "Убраны свыше {n} связей",
+  // Fewer links around
+  netLess: "Меньше связей вокруг",
+  // More links around
+  netMore: "Больше связей вокруг",
+  // Links around: {n}
+  netAround: "{n} связей вокруг",
+  // Path to
+  netPathTo: "Путь к",
+  // {n} links on the way
+  netPathSteps: "{n} связей на пути",
+  // No path between these cards
+  netNoPath: "Нет пути между этими карточками",
+  // Click a group to keep only it:
+  netGroupsHint: "Щелчок по группе оставляет только её:",
+  // {cards} cards, {links} links, {groups} groups
+  netCounts: "{cards} карточек, {links} связей, {groups} групп",
+  // {n} cards without these links are not shown
+  netLonely: "{n} карточек без этих связей не показаны",
+  // left out as hubs: {names}
+  netRemoved: "убраны как хабы: {names}",
+  // Export as CSV
+  exportCsv: "Экспорт в CSV",
+  // Export as PNG
+  exportPng: "Экспорт в PNG",
   // All blocks
   allBlocks: "Все блоки",
   // Back up

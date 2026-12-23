@@ -278,7 +278,7 @@ export function SunburstView({ burst, inPage, selected, onSelect, onOpen, onPath
  * button to open its card, and for the views of links the centring on it, one
  * level of links after another.
  */
-export function SelectionBar({ name, canCenter, canOpen = true, wholeView, centered, onOpen, onCenter, onClear, t }) {
+export function SelectionBar({ name, canCenter, canOpen = true, wholeView, centered, onOpen, onCenter, onClear, extra, t }) {
   return h(mui.Paper, {
     variant: "outlined",
     "data-testid": "panorama-selection",
@@ -294,6 +294,7 @@ export function SelectionBar({ name, canCenter, canOpen = true, wholeView, cente
           size: "small", variant: centered ? "contained" : "outlined",
           startIcon: h(MaterialSymbol, { icon: "center_focus_strong", size: 18 }), onClick: onCenter,
         }, t("centerOn"))),
+    extra,
     h(mui.Box, { sx: { flex: 1 } }),
     h(mui.IconButton, { size: "small", onClick: onClear, "aria-label": t("clearSelection") }, h(MaterialSymbol, { icon: "close", size: 18 })));
 }

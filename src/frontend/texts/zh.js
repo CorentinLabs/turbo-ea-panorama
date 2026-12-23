@@ -28,6 +28,98 @@ export default {
   layoutSunburst: "旭日图",
   // Sankey diagram
   layoutSankey: "桑基图",
+  // View
+  view: "视图",
+  // Maps
+  familyMap: "地图",
+  // Links
+  familyLinks: "关联",
+  // Cross
+  familyCross: "交叉",
+  // Network
+  layoutNetwork: "网络",
+  // Cross grid
+  layoutGrid: "交叉网格",
+  // Cards in nested blocks
+  layoutPlanHelp: "嵌套块中的卡片",
+  // Blocks as columns, like a capability map
+  layoutColumnsHelp: "块按列排列，像能力地图",
+  // Blocks as rings, zoom by clicking
+  layoutSunburstHelp: "块呈环形，点击缩放",
+  // Pairs of linked cards around a circle
+  layoutChordHelp: "圆周上相互关联的卡片对",
+  // Flows from the blocks to the linked cards, level by level
+  layoutSankeyHelp: "从块到关联卡片的流向，逐级展开",
+  // All the cards on one map, linked ones close together, with the groups they form
+  layoutNetworkHelp: "所有卡片在同一张图上，相关的靠近，并显示形成的分组",
+  // Cards in the cells of two dimensions of your choice
+  layoutGridHelp: "两个自选维度交叉单元格中的卡片",
+  // Rows
+  gridRows: "行",
+  // Columns
+  gridCols: "列",
+  // Swap rows and columns
+  gridSwap: "交换行和列",
+  // Cells
+  gridCells: "单元格",
+  // Cards
+  gridCards: "卡片",
+  // Number
+  gridCount: "数量",
+  // Show “Not set”
+  gridEmpty: "显示“未设置”",
+  // {n} cards have no value for the rows or the columns.
+  gridLeft: "{n} 张卡片在行或列上没有值。",
+  // Show only this one
+  gridOnlyThis: "只显示这一项",
+  // Show them all
+  gridShowAll: "全部显示",
+  // With the cards of
+  netWith: "加上以下类型的卡片",
+  // Colour
+  netColor: "颜色",
+  // Groups found
+  netGroups: "发现的分组",
+  // Card type
+  netType: "卡片类型",
+  // Colour cards by
+  netCard: "卡片着色依据",
+  // Size
+  netSize: "大小",
+  // Number of links
+  netSizeLinks: "关联数",
+  // Bridge between groups
+  netSizeBridges: "分组之间的桥梁",
+  // Hubs
+  netHubs: "枢纽",
+  // All kept
+  netHubsKeep: "全部保留",
+  // Left out above {n} links
+  netHubsAbove: "超过 {n} 个关联时排除",
+  // Fewer links around
+  netLess: "减少周围关联",
+  // More links around
+  netMore: "增加周围关联",
+  // Links around: {n}
+  netAround: "周围 {n} 层关联",
+  // Path to
+  netPathTo: "路径到",
+  // {n} links on the way
+  netPathSteps: "路径上 {n} 个关联",
+  // No path between these cards
+  netNoPath: "这些卡片之间没有路径",
+  // Click a group to keep only it:
+  netGroupsHint: "点击分组只保留该分组：",
+  // {cards} cards, {links} links, {groups} groups
+  netCounts: "{cards} 张卡片，{links} 个关联，{groups} 个分组",
+  // {n} cards without these links are not shown
+  netLonely: "{n} 张没有这些关联的卡片未显示",
+  // left out as hubs: {names}
+  netRemoved: "作为枢纽排除：{names}",
+  // Export as CSV
+  exportCsv: "导出为 CSV",
+  // Export as PNG
+  exportPng: "导出为 PNG",
   // All blocks
   allBlocks: "所有区块",
   // Back up

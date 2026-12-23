@@ -7,6 +7,8 @@ import { useRoomBelow } from "./canvas.js";
 const { React, mui, loadECharts } = window.TurboEA.sdk;
 const h = React.createElement;
 
+const escape = (text) => String(text ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
 function useECharts() {
   const [tools, setTools] = React.useState(null);
   React.useEffect(() => {
@@ -35,8 +37,8 @@ export function SankeyView({ sankey, inPage, selected, onSelect, onOpen, onChart
       trigger: "item",
       confine: true,
       formatter: (item) => (item.dataType === "edge"
-        ? `${names.get(item.data.source)} → ${names.get(item.data.target)}`
-        : `${item.data.display} (${item.value})`),
+        ? `${escape(names.get(item.data.source))} → ${escape(names.get(item.data.target))}`
+        : `${escape(item.data.display)} (${item.value})`),
     },
     series: [{
       type: "sankey",

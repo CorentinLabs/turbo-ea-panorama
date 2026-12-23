@@ -28,6 +28,98 @@ export default {
   layoutSunburst: "مخطط الشمس",
   // Sankey diagram
   layoutSankey: "مخطط سانكي",
+  // View
+  view: "العرض",
+  // Maps
+  familyMap: "خرائط",
+  // Links
+  familyLinks: "روابط",
+  // Cross
+  familyCross: "تقاطع",
+  // Network
+  layoutNetwork: "الشبكة",
+  // Cross grid
+  layoutGrid: "شبكة متقاطعة",
+  // Cards in nested blocks
+  layoutPlanHelp: "البطاقات في كتل متداخلة",
+  // Blocks as columns, like a capability map
+  layoutColumnsHelp: "الكتل كأعمدة، مثل خريطة القدرات",
+  // Blocks as rings, zoom by clicking
+  layoutSunburstHelp: "الكتل كحلقات، تكبير بالنقر",
+  // Pairs of linked cards around a circle
+  layoutChordHelp: "أزواج البطاقات المرتبطة حول دائرة",
+  // Flows from the blocks to the linked cards, level by level
+  layoutSankeyHelp: "التدفقات من الكتل إلى البطاقات المرتبطة، مستوى بعد مستوى",
+  // All the cards on one map, linked ones close together, with the groups they form
+  layoutNetworkHelp: "كل البطاقات على خريطة واحدة، المرتبطة متقاربة، مع المجموعات التي تشكلها",
+  // Cards in the cells of two dimensions of your choice
+  layoutGridHelp: "البطاقات في خانات بعدين من اختيارك",
+  // Rows
+  gridRows: "الصفوف",
+  // Columns
+  gridCols: "الأعمدة",
+  // Swap rows and columns
+  gridSwap: "تبديل الصفوف والأعمدة",
+  // Cells
+  gridCells: "الخانات",
+  // Cards
+  gridCards: "البطاقات",
+  // Number
+  gridCount: "العدد",
+  // Show “Not set”
+  gridEmpty: "إظهار «غير محدد»",
+  // {n} cards have no value for the rows or the columns.
+  gridLeft: "{n} بطاقات بلا قيمة للصفوف أو الأعمدة.",
+  // Show only this one
+  gridOnlyThis: "إظهار هذا فقط",
+  // Show them all
+  gridShowAll: "إظهار الكل",
+  // With the cards of
+  netWith: "مع بطاقات",
+  // Colour
+  netColor: "اللون",
+  // Groups found
+  netGroups: "المجموعات المكتشفة",
+  // Card type
+  netType: "نوع البطاقة",
+  // Colour cards by
+  netCard: "تلوين البطاقات حسب",
+  // Size
+  netSize: "الحجم",
+  // Number of links
+  netSizeLinks: "عدد الروابط",
+  // Bridge between groups
+  netSizeBridges: "جسر بين المجموعات",
+  // Hubs
+  netHubs: "المحاور",
+  // All kept
+  netHubsKeep: "الإبقاء على الكل",
+  // Left out above {n} links
+  netHubsAbove: "استبعاد ما فوق {n} روابط",
+  // Fewer links around
+  netLess: "روابط أقل حولها",
+  // More links around
+  netMore: "روابط أكثر حولها",
+  // Links around: {n}
+  netAround: "{n} روابط حولها",
+  // Path to
+  netPathTo: "مسار إلى",
+  // {n} links on the way
+  netPathSteps: "{n} روابط في الطريق",
+  // No path between these cards
+  netNoPath: "لا يوجد مسار بين هذه البطاقات",
+  // Click a group to keep only it:
+  netGroupsHint: "انقر على مجموعة لإبقائها وحدها:",
+  // {cards} cards, {links} links, {groups} groups
+  netCounts: "{cards} بطاقات، {links} روابط، {groups} مجموعات",
+  // {n} cards without these links are not shown
+  netLonely: "{n} بطاقات بلا هذه الروابط غير معروضة",
+  // left out as hubs: {names}
+  netRemoved: "مستبعدة كمحاور: {names}",
+  // Export as CSV
+  exportCsv: "تصدير بصيغة CSV",
+  // Export as PNG
+  exportPng: "تصدير بصيغة PNG",
   // All blocks
   allBlocks: "كل الكتل",
   // Back up

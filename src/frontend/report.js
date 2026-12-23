@@ -5,6 +5,10 @@ import { LIGHT, layoutMap, measure } from "./layout.js";
 import { MapCanvas, MapPage } from "./canvas.js";
 import { ChordView, SelectionBar, SunburstView } from "./chordview.js";
 import { SankeyView } from "./sankeyview.js";
+import { GridView } from "./gridview.js";
+import { NetworkView } from "./networkview.js";
+import { buildGrid, cellValues, gridCsv } from "./grid.js";
+import { buildNetwork, bridges, shortestPath, within } from "./network.js";
 import { layoutSunburst } from "./sunburst.js";
 import { MAX_LEVELS, buildSankeyChain, centerSankey, chainPairs, chainSteps, linkIndex, nextTypes, walkChain } from "./chain.js";
 import { DIRECT, layoutChord } from "./chord.js";
@@ -14,6 +18,8 @@ import { BlocksDialog } from "./blocks.js";
 import { download, toSvg } from "./svg.js";
 import {
   COUNT_SCALE,
+  NONE,
+  PALETTE,
   buildTree,
   cardLook,
   dimensionValues,
@@ -48,6 +54,17 @@ const DEFAULTS = {
   links: "",
   // The next links after the first one, each a list of card types.
   chain: [],
+  // The cross grid: its rows and columns ("rel:<type>", "attr:<field>", …).
+  gridRows: "",
+  gridCols: "",
+  gridCount: false,
+  gridEmpty: false,
+  // The network: the types of cards shown with the report's own, how cards
+  // are coloured and sized, and above how many links a card is left out.
+  netTypes: [],
+  netColor: "group",
+  netSize: "links",
+  netHubs: 0,
   depth: 0,
   colorBy: "",
   background: "soft",
@@ -150,7 +167,7 @@ function PickTypes({ label, value, options, onChange, onRemove, removeLabel }) {
       h(mui.Checkbox, { size: "small", checked: known.includes(option.value), sx: { p: 0.25, mr: 1 } }),
       option.icon && h(MaterialSymbol, { icon: option.icon, size: 18, color: option.color, style: { marginInlineEnd: 6 } }),
       option.label))),
-    h(mui.Tooltip, { title: removeLabel },
+    onRemove && h(mui.Tooltip, { title: removeLabel },
       h(mui.IconButton, { size: "small", "aria-label": removeLabel, onClick: onRemove },
         h(MaterialSymbol, { icon: "close", size: 18 }))));
 }
@@ -194,6 +211,104 @@ function Pick({ label, value, options, onChange, width = 190 }) {
                   h(MaterialSymbol, { icon: option.icon, size: 18, color: option.color }), option.label)
               : option.label)),
   );
+}
+
+/** The views, by family: maps of the blocks, links between cards, a grid. */
+const VIEWS = [
+  { family: "familyMap", views: [["plan", "view_quilt", "layoutPlan"], ["columns", "view_column", "layoutColumns"], ["sunburst", "data_usage", "layoutSunburst"]] },
+  { family: "familyLinks", views: [["chord", "donut_large", "layoutChord"], ["sankey", "account_tree", "layoutSankey"], ["network", "hub", "layoutNetwork"]] },
+  { family: "familyCross", views: [["grid", "grid_on", "layoutGrid"]] },
+];
+
+/** One menu for all the views, grouped by family, with a line on each. */
+function ViewPicker({ value, onChange, t, compact }) {
+  const options = VIEWS.flatMap(({ family, views }) => [
+    { header: t(family) },
+    ...views.map(([key, icon, text]) => ({ value: key, icon, label: t(text), help: t(`${text}Help`) })),
+  ]);
+  const current = options.find((option) => option.value === value) || options[1];
+  return h(mui.TextField, {
+    select: true,
+    size: "small",
+    label: compact ? undefined : t("view"),
+    value: current.value,
+    onChange: (event) => onChange(event.target.value),
+    "data-testid": "panorama-view",
+    sx: { minWidth: compact ? 170 : 190 },
+    slotProps: {
+      inputLabel: { shrink: true },
+      select: {
+        renderValue: () => h(mui.Box, { component: "span", sx: { display: "flex", alignItems: "center", gap: 1 } },
+          h(MaterialSymbol, { icon: current.icon, size: 18, color: "primary" }), current.label),
+        MenuProps: { slotProps: { paper: { sx: { maxWidth: 360 } } } },
+      },
+    },
+  },
+  options.map((option) => (option.header
+    ? h(mui.ListSubheader, { key: `h:${option.header}`, sx: { lineHeight: "32px" } }, option.header)
+    : h(mui.MenuItem, { key: option.value, value: option.value, sx: { alignItems: "flex-start", gap: 1.25, py: 0.75 } },
+        h(MaterialSymbol, { icon: option.icon, size: 20, style: { marginTop: 2 } }),
+        h(mui.Box, { sx: { minWidth: 0 } },
+          h(mui.Typography, { variant: "body2", fontWeight: 500 }, option.label),
+          h(mui.Typography, { variant: "caption", color: "text.secondary", sx: { whiteSpace: "normal", display: "block" } }, option.help))))));
+}
+
+/** In the selection bar of the network: how far around, and a path to another card. */
+function NetworkTools({ net, level, onLevel, pathTo, onPathTo, from, found, t }) {
+  const options = React.useMemo(
+    () => net.nodes.filter((node) => node.id !== from).map((node) => ({ id: node.id, label: node.name, type: node.typeLabel }))
+      .sort((a, b) => a.label.localeCompare(b.label)),
+    [net, from],
+  );
+  return h(mui.Box, { sx: { display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" } },
+    !pathTo && h(mui.Box, { sx: { display: "flex", alignItems: "center", gap: 0.25 } },
+      h(mui.Tooltip, { title: t("netLess") }, h("span", null,
+        h(mui.IconButton, { size: "small", disabled: level <= 1, onClick: () => onLevel(level - 1), "aria-label": t("netLess") },
+          h(MaterialSymbol, { icon: "remove", size: 18 })))),
+      h(mui.Typography, { variant: "body2", sx: { minWidth: 96, textAlign: "center" } }, t("netAround", { n: level })),
+      h(mui.Tooltip, { title: t("netMore") }, h("span", null,
+        h(mui.IconButton, { size: "small", disabled: level >= 4, onClick: () => onLevel(level + 1), "aria-label": t("netMore") },
+          h(MaterialSymbol, { icon: "add", size: 18 }))))),
+    h(mui.Autocomplete, {
+      size: "small",
+      options,
+      value: options.find((option) => option.id === pathTo) || null,
+      onChange: (_event, option) => onPathTo(option?.id || null),
+      groupBy: (option) => option.type,
+      isOptionEqualToValue: (a, b) => a.id === b.id,
+      sx: { width: 240 },
+      renderInput: (params) => h(mui.TextField, { ...params, label: t("netPathTo"), slotProps: { inputLabel: { shrink: true } } }),
+    }),
+    pathTo && h(mui.Typography, { variant: "body2", color: found ? "text.secondary" : "error" },
+      found ? t("netPathSteps", { n: found.length - 1 }) : t("netNoPath")));
+}
+
+/** Under the network: the groups found (a click keeps one), or the types. */
+function NetworkFoot({ net, colorBy, groupColor, onlyGroup, onGroup, typeColor, t }) {
+  const chip = (key, color, label, active, onClick) => h(mui.Chip, {
+    key, size: "small", variant: active ? "filled" : "outlined", onClick, label,
+    icon: h(mui.Box, { component: "span", sx: { width: 10, height: 10, borderRadius: "50%", bgcolor: color, ml: "8px !important" } }),
+  });
+  let chips = [];
+  if (colorBy === "group") {
+    const shown = net.groups.map((group, index) => ({ ...group, index })).filter((group) => group.size > 1).slice(0, 18);
+    chips = shown.map((group) => chip(group.index, groupColor(group.index), `${group.name} · ${group.size}`, onlyGroup === group.index,
+      () => onGroup(onlyGroup === group.index ? null : group.index)));
+  } else if (colorBy === "type") {
+    const types = new Map();
+    for (const node of net.nodes) types.set(node.type, { label: node.typeLabel, n: (types.get(node.type)?.n || 0) + 1 });
+    chips = [...types.entries()].map(([key, { label, n }]) => chip(key, typeColor(key), `${label} · ${n}`, false));
+  }
+  const notes = [
+    t("netCounts", { cards: net.nodes.length, links: net.edges.length, groups: net.groups.length }),
+    net.lonely ? t("netLonely", { n: net.lonely }) : "",
+    net.removed.length ? t("netRemoved", { names: net.removed.slice(0, 6).join(", ") + (net.removed.length > 6 ? "…" : "") }) : "",
+  ].filter(Boolean);
+  return h(mui.Box, { sx: { mt: 1, display: "flex", flexDirection: "column", gap: 0.75 } },
+    chips.length > 0 && h(mui.Box, { sx: { display: "flex", flexWrap: "wrap", gap: 0.5, alignItems: "center" } },
+      colorBy === "group" && h(mui.Typography, { variant: "caption", color: "text.secondary", sx: { mr: 0.5 } }, t("netGroupsHint")),
+      chips),
+    h(mui.Typography, { variant: "caption", color: "text.secondary" }, notes.join(" · ")));
 }
 
 /** A hand that grips: Material Symbols only has open ones. */
@@ -387,14 +502,23 @@ function Report({ tools, types }) {
   const chordOn = config.layout === "chord";
   const sunburstOn = config.layout === "sunburst";
   const sankeyOn = config.layout === "sankey";
+  const gridOn = config.layout === "grid";
+  const networkOn = config.layout === "network";
   // The views drawn from the links or as rings: no moving, no fitting.
-  const drawn = chordOn || sunburstOn || sankeyOn;
+  const drawn = chordOn || sunburstOn || sankeyOn || gridOn || networkOn;
+  // Views whose blocks come from "Arrange by".
+  const blocky = !gridOn && !networkOn;
   const chain = config.chain || [];
   const chainTypes = React.useMemo(() => [...new Set([
     ...(links.startsWith("via:") ? [links.slice(4)] : []),
     ...chain.flat(),
   ])].filter((key) => key !== cardType), [links, chain, cardType]);
-  const chainData = useChainData((chordOn || sankeyOn) ? chainTypes : []);
+  const netTypes = React.useMemo(() => {
+    if (config.netTypes.length) return config.netTypes;
+    // At first: the type that carries the flows, as for the links.
+    return links.startsWith("via:") ? [links.slice(4)] : [];
+  }, [config.netTypes, links]);
+  const chainData = useChainData((chordOn || sankeyOn) ? chainTypes : networkOn ? netTypes.filter((key) => key !== cardType) : []);
 
   const colorOptions = [
     { value: "", label: t("blockColor") },
@@ -553,6 +677,91 @@ function Report({ tools, types }) {
     if (best) update({ chain: [...chain, [best.type]] });
   };
   const sankeyChart = React.useRef(null);
+
+  const filterCount = Object.values(config.filters).filter((values) => values.length).length;
+
+  // ── The cross grid ─────────────────────────────────────────────────────
+  // Rows and columns: what "Arrange by" offers, without the card's own tree.
+  const gridOptions = arrangeOptions.filter((option) => option.value !== "self");
+  const known = (value) => gridOptions.some((option) => option.value === value);
+  // At first: the blocks of the map as rows, and as columns the field that
+  // splits the cards in the most values, up to eight.
+  const gridRows = known(config.gridRows) ? config.gridRows
+    : known(arrange) ? arrange : gridOptions[0]?.value || "";
+  const gridCols = React.useMemo(() => {
+    if (known(config.gridCols)) return config.gridCols;
+    if (!gridOn) return "";
+    const spread = gridOptions
+      .filter((option) => option.value && option.value !== gridRows && !option.value.startsWith("rel:"))
+      .map((option) => {
+        const values = new Set();
+        for (const item of items) for (const value of cellValues(item, option.value, ctx)) if (value.key !== NONE) values.add(value.key);
+        return { value: option.value, n: values.size };
+      })
+      .filter((entry) => entry.n >= 2 && entry.n <= 8)
+      .sort((a, b) => b.n - a.n);
+    return spread[0]?.value || gridOptions.find((option) => option.value && option.value !== gridRows)?.value || "";
+    // The options follow the data and the card type.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [config.gridCols, gridOn, gridRows, items, ctx, cardType]);
+  const grid = React.useMemo(
+    () => (gridOn && data ? buildGrid(items, { rows: gridRows, cols: gridCols, ctx, showEmpty: config.gridEmpty }) : null),
+    [gridOn, data, items, gridRows, gridCols, ctx, config.gridEmpty],
+  );
+
+  // ── The network ────────────────────────────────────────────────────────
+  const net = React.useMemo(() => {
+    if (!networkOn || !data) return null;
+    const built = buildNetwork(linkData, { viewIds: new Set(alive.items.map((item) => item.id)), types: netTypes, hubs: config.netHubs });
+    for (const node of built.nodes) {
+      const entry = visibleTypes.find((one) => one.key === node.type);
+      node.typeLabel = entry ? typeLabel(entry, locale) : node.type;
+    }
+    return built;
+  }, [networkOn, data, linkData, alive, netTypes, config.netHubs, visibleTypes, locale]);
+  const bridgeScore = React.useMemo(() => {
+    if (!net || config.netSize !== "bridges") return null;
+    const score = bridges(net.nodes.length, net.edges);
+    const top = Math.max(1, ...score);
+    return new Map(net.nodes.map((node, i) => [node.id, score[i] / top]));
+  }, [net, config.netSize]);
+  const [netLevel, setNetLevel] = React.useState(1);
+  const [pathTo, setPathTo] = React.useState(null);
+  const [onlyGroup, setOnlyGroup] = React.useState(null);
+  React.useEffect(() => { setPathTo(null); }, [pick?.id]);
+  React.useEffect(() => { setOnlyGroup(null); }, [net]);
+  const itemById = React.useMemo(() => new Map(alive.items.map((item) => [item.id, item])), [alive]);
+  const netPath = React.useMemo(
+    () => (net && pick?.id && pathTo ? shortestPath(net.neighbours, pick.id, pathTo) : null),
+    [net, pick?.id, pathTo],
+  );
+  const filtering = !!config.search.trim() || filterCount > 0;
+  const lit = React.useMemo(() => {
+    if (!net) return null;
+    if (netPath) return new Set(netPath);
+    if (pick?.id && net.neighbours.has(pick.id)) return new Set(within(net.neighbours, pick.id, netLevel).keys());
+    if (onlyGroup !== null) return new Set(net.nodes.filter((node) => node.group === onlyGroup).map((node) => node.id));
+    if (!filtering) return null;
+    // Search and filters: the matching cards and what they are linked to.
+    const keep = new Set(items.map((item) => item.id).filter((id) => net.neighbours.has(id)));
+    for (const id of [...keep]) for (const other of net.neighbours.get(id)) if (!itemById.has(other)) keep.add(other);
+    return keep;
+  }, [net, netPath, pick?.id, netLevel, onlyGroup, filtering, items, itemById]);
+  const groupColor = (group) => PALETTE[group % PALETTE.length];
+  const colorOfNode = React.useCallback((node) => {
+    if (config.netColor === "group") return groupColor(node.group);
+    if (config.netColor === "card" && itemById.has(node.id)) return look(itemById.get(node.id)).color || type?.color;
+    return visibleTypes.find((entry) => entry.key === node.type)?.color || "#78909c";
+  }, [config.netColor, itemById, look, type, visibleTypes]);
+  const sizeOfNode = React.useCallback((node) => (bridgeScore
+    ? 6 + 26 * Math.sqrt(bridgeScore.get(node.id) || 0)
+    : 8 + 4 * Math.sqrt(node.links)), [bridgeScore]);
+  const netLabels = React.useMemo(() => {
+    if (!net) return new Set();
+    if (lit && lit.size <= 40) return lit;
+    const size = (node) => (bridgeScore ? bridgeScore.get(node.id) : node.links);
+    return new Set([...net.nodes].sort((a, b) => size(b) - size(a)).slice(0, 15).map((node) => node.id));
+  }, [net, lit, bridgeScore]);
   // A new selection keeps the centring and its level, on the new card.
   const choose = React.useCallback((next) => setPick((old) => (next
     ? { ...next, centered: next.center || (!!old?.centered && next.isCard) }
@@ -601,6 +810,37 @@ function Report({ tools, types }) {
   const exportSvg = () => {
     // The file is read on a white page, whatever the theme on screen.
     const day = new Date(date).toISOString().slice(0, 10);
+    if (gridOn) {
+      if (!grid) return;
+      const text = gridCsv(grid, { rowLabel: gridOptions.find((option) => option.value === gridRows)?.label, count: config.gridCount });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([`\ufeff${text}`], { type: "text/csv;charset=utf-8" }));
+      link.download = `${slug(`panorama ${saved.name || heading}`)}-${day}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      return;
+    }
+    if (networkOn) {
+      // The SVG on screen, as a whole and without the zoom.
+      const svg = document.querySelector("[data-testid=panorama-network] svg");
+      const inner = svg?.querySelector("g");
+      if (!svg || !inner) return;
+      const copy = svg.cloneNode(true);
+      const box = inner.getBBox();
+      copy.querySelector("g").removeAttribute("transform");
+      copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      copy.setAttribute("viewBox", `${box.x - 20} ${box.y - 20} ${box.width + 40} ${box.height + 40}`);
+      copy.setAttribute("width", String(Math.round(box.width + 40)));
+      copy.setAttribute("height", String(Math.round(box.height + 40)));
+      const paper = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      Object.entries({ x: box.x - 20, y: box.y - 20, width: box.width + 40, height: box.height + 40, fill: palette.background.paper })
+        .forEach(([key, value]) => paper.setAttribute(key, String(value)));
+      copy.insertBefore(paper, copy.firstChild);
+      download(new XMLSerializer().serializeToString(copy), `${slug(`panorama ${saved.name || heading}`)}-${day}.svg`);
+      return;
+    }
     if (sankeyOn) {
       // Drawn on a canvas by ECharts: a picture, on a white page.
       const chart = sankeyChart.current;
@@ -663,30 +903,9 @@ function Report({ tools, types }) {
       h(mui.IconButton, { size: "small", onClick, "aria-label": title, color: active ? "primary" : "default" },
         typeof name === "string" ? h(MaterialSymbol, { icon: name, size: 20 }) : name));
 
-  // Beside core's chart / table switch, and built the same way.
-  const layoutSwitch = h(
-    mui.ToggleButtonGroup,
-    {
-      size: "small",
-      exclusive: true,
-      "aria-label": t("layout"),
-      value: table ? null : config.layout,
-      onChange: (_event, value) => {
-        setTable(false);
-        if (["chord", "sunburst", "sankey"].includes(value) && moves.active) moves.toggle();
-        if (value) update({ layout: value });
-      },
-    },
-    [["plan", "view_quilt", "layoutPlan"], ["columns", "view_column", "layoutColumns"], ["chord", "donut_large", "layoutChord"], ["sunburst", "data_usage", "layoutSunburst"], ["sankey", "account_tree", "layoutSankey"]].map(([value, name, text]) =>
-      h(mui.Tooltip, { key: value, title: t(text) },
-        h(mui.ToggleButton, {
-          value, "aria-label": t(text), selected: !table && config.layout === value,
-        }, h(MaterialSymbol, { icon: name, size: 18 })))),
-  );
   const settings = icon("tune", t("appearance"), () => setBlocksOpen(true));
 
   // ── Page ───────────────────────────────────────────────────────────────
-  const filterCount = Object.values(config.filters).filter((values) => values.length).length;
   const slider = range.hasLifecycleData && config.showTimeline && !moves.active && h(tools.TimelineSlider, {
     value: date,
     onChange: timeline.setTimelineDate,
@@ -715,43 +934,124 @@ function Report({ tools, types }) {
     })),
   ];
 
+  const switchView = (value) => {
+    setTable(false);
+    if (!["plan", "columns"].includes(value) && moves.active) moves.toggle();
+    update({ layout: value });
+  };
+  const relatedOptions = relatedTypes.map((entry) => ({
+    value: entry.key, label: typeLabel(entry, locale), icon: entry.icon, color: entry.color,
+  }));
+  const linkViews = chordOn || sankeyOn;
   const toolbar = h(
     React.Fragment,
     null,
+    h(ViewPicker, { value: config.layout, onChange: switchView, t }),
     h(Pick, {
       label: t("cards"),
       value: cardType,
       options: typeOptions,
-      onChange: (value) => update({ cardType: value, arrange: "", then: "", third: "", colorBy: "", filters: {}, blocks: {}, depth: 0 }),
+      onChange: (value) => update({ cardType: value, arrange: "", then: "", third: "", colorBy: "", filters: {}, blocks: {}, depth: 0, gridRows: "", gridCols: "", netTypes: [] }),
     }),
-    h(Pick, {
+    h(mui.TextField, {
+      size: "small",
+      label: t("search"),
+      value: config.search,
+      onChange: (event) => update({ search: event.target.value }),
+      sx: { width: 200 },
+      slotProps: { input: { startAdornment: h(MaterialSymbol, { icon: "search", size: 18, color: sdk.tokens.STATUS_COLORS.neutral, style: { marginInlineEnd: 6 } }) } },
+    }),
+    // What follows belongs to the view shown: kept together, on the next
+    // line when the page is too narrow.
+    h(mui.Box, {
+      "data-testid": "panorama-view-settings",
+      sx: {
+        display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.5,
+        borderInlineStart: 1, borderColor: "divider", paddingInlineStart: 1.5,
+      },
+    },
+    // How the blocks are made: the map views, and the chord and Sankey groups.
+    blocky && h(Pick, {
       label: t("arrangeBy"),
       value: arrange,
       options: arrangeOptions,
       onChange: (value) => update({ arrange: value, then: "", third: "", blocks: {}, depth: 0 }),
     }),
-    h(Pick, {
+    blocky && h(Pick, {
       label: t(structured ? "bandBy" : "thenBy"),
       value: config.then,
       options: thenOptions,
       onChange: (value) => update({ then: value, third: "", blocks: {} }),
     }),
-    !structured && config.then && h(Pick, {
+    blocky && !structured && config.then && h(Pick, {
       label: t("thenBy"),
       value: config.third,
       options: thirdOptions,
       onChange: (value) => update({ third: value }),
     }),
-    structured && h(Pick, {
+    blocky && structured && h(Pick, {
       label: t("levels"),
       value: config.depth,
       width: 90,
       options: [{ value: 0, label: t("allLevels") }, ...[1, 2, 3, 4].map((n) => ({ value: n, label: String(n) }))],
       onChange: (value) => update({ depth: value }),
     }),
-    h(Pick, { label: t("colorBy"), value: config.colorBy, options: colorOptions, onChange: (value) => update({ colorBy: value }) }),
-    (chordOn || sankeyOn) && h(Pick, { label: t("linkedBy"), value: links, options: linkOptions, onChange: (value) => update({ links: value, chain: [] }) }),
-    ...((chordOn || sankeyOn) ? chain.map((types, at) => h(PickTypes, {
+    // The grid: rows, columns, then what a cell shows.
+    gridOn && h(Pick, { label: t("gridRows"), value: gridRows, options: gridOptions, onChange: (value) => update({ gridRows: value }) }),
+    gridOn && h(mui.Tooltip, { title: t("gridSwap") },
+      h(mui.IconButton, { size: "small", "aria-label": t("gridSwap"), onClick: () => update({ gridRows: gridCols, gridCols: gridRows }) },
+        h(MaterialSymbol, { icon: "swap_horiz", size: 20 }))),
+    gridOn && h(Pick, { label: t("gridCols"), value: gridCols, options: gridOptions, onChange: (value) => update({ gridCols: value }) }),
+    // The network: which cards join the report's own.
+    networkOn && h(PickTypes, {
+      label: t("netWith"),
+      value: netTypes,
+      options: relatedOptions,
+      onChange: (value) => update({ netTypes: value.length ? value : [cardType] }),
+    }),
+    (blocky || gridOn || (networkOn && config.netColor === "card")) && h(Pick, {
+      label: t("colorBy"),
+      value: config.colorBy,
+      // Outside the blocks, no block colour: the colour of the card type.
+      options: blocky ? colorOptions : [{ value: "", label: t("netType") }, ...colorOptions.slice(1)],
+      onChange: (value) => update({ colorBy: value }),
+    }),
+    networkOn && h(Pick, {
+      label: t("netColor"),
+      value: config.netColor,
+      width: 150,
+      options: [{ value: "group", label: t("netGroups") }, { value: "type", label: t("netType") }, { value: "card", label: t("netCard") }],
+      onChange: (value) => update({ netColor: value }),
+    }),
+    networkOn && h(Pick, {
+      label: t("netSize"),
+      value: config.netSize,
+      width: 150,
+      options: [{ value: "links", label: t("netSizeLinks") }, { value: "bridges", label: t("netSizeBridges") }],
+      onChange: (value) => update({ netSize: value }),
+    }),
+    networkOn && h(Pick, {
+      label: t("netHubs"),
+      value: config.netHubs,
+      width: 150,
+      options: [{ value: 0, label: t("netHubsKeep") }, ...[30, 20, 10].map((n) => ({ value: n, label: t("netHubsAbove", { n }) }))],
+      onChange: (value) => update({ netHubs: value }),
+    }),
+    gridOn && h(Pick, {
+      label: t("gridCells"),
+      value: config.gridCount ? "count" : "cards",
+      width: 120,
+      options: [{ value: "cards", label: t("gridCards") }, { value: "count", label: t("gridCount") }],
+      onChange: (value) => update({ gridCount: value === "count" }),
+    }),
+    gridOn && h(mui.FormControlLabel, {
+      sx: { mx: 0 },
+      control: h(mui.Switch, { size: "small", checked: config.gridEmpty, onChange: (event) => update({ gridEmpty: event.target.checked }) }),
+      label: h(mui.Typography, { variant: "body2" }, t("gridEmpty")),
+    }),
+    // The links: the first one, then the chain.
+    linkViews && h(Pick, { label: t("linkedBy"), value: links, options: linkOptions, onChange: (value) => update({ links: value, chain: [] }) }),
+    ...(linkViews ? chain.map((types, at) => h(PickTypes, {
       key: `chain${at}`,
       label: t("thenLinkedTo", { n: at + 2 }),
       value: types,
@@ -761,17 +1061,9 @@ function Report({ tools, types }) {
       onChange: (value) => update({ chain: chain.map((types, i) => (i === at ? value : types)) }),
       onRemove: () => update({ chain: chain.slice(0, at) }),
     })) : []),
-    (chordOn || sankeyOn) && canAdd && h(mui.Tooltip, { title: t("addLevel") },
+    linkViews && canAdd && h(mui.Tooltip, { title: t("addLevel") },
       h(mui.IconButton, { size: "small", "aria-label": t("addLevel"), onClick: addLevel, "data-testid": "panorama-add-level" },
-        h(MaterialSymbol, { icon: "add_link", size: 20 }))),
-    h(mui.TextField, {
-      size: "small",
-      label: t("search"),
-      value: config.search,
-      onChange: (event) => update({ search: event.target.value }),
-      sx: { width: 200 },
-      slotProps: { input: { startAdornment: h(MaterialSymbol, { icon: "search", size: 18, color: sdk.tokens.STATUS_COLORS.neutral, style: { marginInlineEnd: 6 } }) } },
-    }),
+        h(MaterialSymbol, { icon: "add_link", size: 20 })))),
     slider && !full && h(mui.Box, { sx: { width: "100%" } }, slider),
     h(FilterBlock, {
       label: t("filters"),
@@ -815,9 +1107,9 @@ function Report({ tools, types }) {
       },
       full && h(mui.Box, { sx: { display: "flex", alignItems: "center", gap: 1 } },
         h(mui.Typography, { variant: "h6", noWrap: true, sx: { flex: 1, minWidth: 0 } }, pageTitle),
-        layoutSwitch,
+        h(ViewPicker, { value: config.layout, onChange: switchView, t, compact: true }),
         moveButton(),
-        settings,
+        blocky && settings,
         icon("download", t("exportSvg"), exportSvg),
         icon("fullscreen_exit", t("exitFullscreen"), leaveFull)),
       full && slider && h(mui.Box, null, slider),
@@ -828,7 +1120,9 @@ function Report({ tools, types }) {
         canOpen: !!pick.id,
         wholeView: sankeyOn,
         centered: pick.centered && (chordOn || sankeyOn),
-
+        extra: networkOn && net?.neighbours.has(pick.id) && h(NetworkTools, {
+          net, level: netLevel, onLevel: setNetLevel, pathTo, onPathTo: setPathTo, from: pick.id, found: netPath, t,
+        }),
         onOpen: () => setOpenCard(pick.id),
         onCenter: () => setPick((old) => ({ ...old, centered: !old.centered, node: old.node || (old.isCard ? `c:${old.id}` : old.node) })),
         onClear: () => setPick(null),
@@ -837,7 +1131,18 @@ function Report({ tools, types }) {
       h(mui.Box, {
         sx: { position: "relative", ...(full ? { flex: 1, minHeight: 0, display: "flex", flexDirection: "column" } : {}) },
       },
-        sunburstOn
+        gridOn && grid
+          ? h(GridView, {
+              grid, count: config.gridCount, look: (card) => ({ color: look(card).color || type?.color }), selected: pick?.id, onSelect: choose, onOpen: setOpenCard, inPage: !full, t,
+            })
+          : networkOn && net
+          ? h(NetworkView, {
+              key: full ? "full" : "page", net, inPage: !full, t, colorOf: colorOfNode, sizeOf: sizeOfNode, lit, path: netPath,
+              selected: pick?.id, labels: netLabels, onSelect: choose, onOpen: setOpenCard,
+            })
+          : (gridOn || networkOn)
+          ? h(mui.LinearProgress, null)
+          : sunburstOn
           ? h(SunburstView, { key: full ? "full" : "page", burst, inPage: !full, t, selected: pick?.id, onSelect: choose, onOpen: setOpenCard, onPath: setBurstPath })
           : sankeyOn
           ? h(SankeyView, {
@@ -855,7 +1160,12 @@ function Report({ tools, types }) {
           : h(MapPage, { map, moves, onWidth: setPageWidth, onOpen: setOpenCard }),
         !drawn && !roots.length && h(mui.Box, { sx: { position: "absolute", inset: 0, display: "grid", placeItems: "center", pointerEvents: "none" } },
           h(mui.Typography, { color: "text.secondary" }, t("nothing")))),
-      full && legend.length > 0 && h(ReportLegend, { items: legend }),
+      networkOn && net && h(NetworkFoot, {
+        net, colorBy: config.netColor, groupColor, onlyGroup, onGroup: setOnlyGroup, typeColor, t,
+      }),
+      gridOn && grid && grid.left > 0 && h(mui.Typography, { variant: "caption", color: "text.secondary", sx: { mt: 0.5, display: "block" } },
+        t("gridLeft", { n: grid.left })),
+      full && legend.length > 0 && (blocky || gridOn || config.netColor === "card") && h(ReportLegend, { items: legend }),
     );
   }
 
@@ -869,7 +1179,7 @@ function Report({ tools, types }) {
         icon: "map",
         maxWidth: "100%",
         toolbar,
-        legend: legend.length > 0 && !full ? h(ReportLegend, { items: legend, title: colorOptions.find((o) => o.value === config.colorBy)?.label }) : undefined,
+        legend: legend.length > 0 && !full && (blocky || gridOn || (networkOn && config.netColor === "card")) ? h(ReportLegend, { items: legend, title: colorOptions.find((o) => o.value === config.colorBy)?.label }) : undefined,
         view: table ? "table" : "chart",
         onViewChange: (view) => setTable(view === "table"),
         chartRef,
@@ -884,14 +1194,13 @@ function Report({ tools, types }) {
         // On a phone they wrap instead of pushing core's own icons out.
         actions: h(mui.Box, { sx: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: 0.5 } },
           moveButton(),
-          settings,
-          icon("download", t("exportSvg"), exportSvg),
+          blocky && settings,
+          icon("download", t(gridOn ? "exportCsv" : sankeyOn ? "exportPng" : "exportSvg"), exportSvg),
           !drawn && icon("fit_screen", t(config.fitScreen ? "realSize" : "fitScreen"), () => {
             setTable(false);
             update({ fitScreen: !config.fitScreen });
           }, config.fitScreen),
-          icon("fullscreen", t("fullscreen"), enterFull),
-          layoutSwitch),
+          icon("fullscreen", t("fullscreen"), enterFull)),
       },
       data?.limited && structured && h(mui.Alert, { severity: "info", sx: { mb: 1 } }, t("structureLimited")),
       content,

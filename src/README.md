@@ -38,32 +38,38 @@ Needs Turbo EA 2.247.0 or later.
 - **Time travel**: the landscape at any past or future date, from the lifecycles of the cards and links.
   The slider can be hidden.
 
-### Choose how it looks
+### Choose the view
 
-- **Block view**: blocks of different sizes, placed on the page.
-- **Capability map**: columns side by side, in bands if there are any.
-- **Chord diagram**: the cards around a circle, grouped by the first level of the map, with a ribbon
-  between each pair of linked cards. **Linked by** chooses the links: through interfaces (the flows),
-  through another related type, or the direct links between cards. Point at a card to bring its links
-  forward. Cards without any link are left out and counted below the circle.
-- **Sunburst**: the blocks as rings, the first level in the middle and the cards outside. Click a
-  block to zoom on it, the middle to go back up, a card to open it.
-- **Sankey diagram**: the blocks on the left, the cards in the middle and, on the right, what
-  **Linked by** names. Point at a node to bring its flows forward. The export is a PNG picture.
-- **Chain of links** (chord and Sankey): next to **Linked by**, the link button adds a level, **Level
-  2: linked to**, which offers only the types really linked to what the level before reached, with
-  several at once if needed (for example Application, then Interface, then Data Object). Up to 10
-  levels; the cross removes a level and the ones after it. In the Sankey each level is a column; in
-  the chord two cards are joined when the chain leads from one to the other, or both to the same card
-  at the last level.
-- In the chord, sunburst and Sankey views, a **click selects** a card and a bar above the view offers
-  **Open the card**. In the chord, **Centre on it** keeps only the card and the cards it is joined to.
-  In the Sankey one click centres directly on any node, card, block or linked card: only the paths
-  through it stay, and **Whole view** goes back to everything. A double click opens the card.
-- **Table**: the same content as rows.
+The **View** menu, first on the left, groups the views by family. The cards, the search, the filters and
+time travel are shared by every view; the settings of the view shown come after them.
+
+- **Maps**
+  - **Block view**: blocks of different sizes, placed on the page.
+  - **Capability map**: columns side by side, in bands if there are any.
+  - **Sunburst**: the blocks as rings. Click a block to zoom on it, the middle to go back up.
+- **Links**: **Linked by** chooses the links (direct, through interfaces or through any related type),
+  and the link button adds levels, up to 10, each offering only the types the level before reaches.
+  - **Chord diagram**: the cards around a circle, grouped by the first level of the map, a ribbon
+    between each pair of linked cards. **Centre on it** keeps a card and the cards it is joined to.
+  - **Sankey diagram**: the blocks, the cards, then one column per level of links. One click centres it
+    on any node and keeps every path through it; **Whole view** goes back. Exported as PNG.
+  - **Network**: the report's cards and those of the types chosen in **With the cards of**, on one map
+    where linked cards stand close. The **groups** the links form are found and coloured; click a group
+    below the map to keep only it. **Size** by number of links or by **bridge between groups**;
+    **Hubs** leaves out the cards with too many links, which hide the groups. Select a card to see what
+    lies within 1 to 4 links, or the shortest **path** to another card. Search and filters fade the
+    rest without moving anything.
+- **Cross grid**: the cards in the cells of two dimensions (related cards, fields, subtype or tags).
+  Swap rows and columns, show the cards or their number, click a row or column title to keep only it.
+  Selecting a card marks all its cells. Exported as CSV.
+- **Table** (beside the chart icon): the same content as rows.
+
+In the drawn views a click **selects** a card and a bar above the view offers **Open the card**; a
+double click opens it.
+
 - **Colour cards by**: subtype, field, tag or number of linked cards, with a legend. Values without a
   colour in the metamodel get one.
-- **Blocks and colours** (the settings icon):
+- **Blocks and colours** (the settings icon, for the maps):
   - drag the blocks to the top, left, centre, right or bottom of the page;
   - set the order, the width and the colour of each block;
   - use varied, random, white or single colours for the whole map, and choose the strength of the backgrounds;
@@ -74,7 +80,7 @@ Needs Turbo EA 2.247.0 or later.
 - Click a card or a block's title to open the card in the side panel.
 - **Fit the map to the screen** shows everything at once, inside the page.
 - **Full screen** uses the whole display. Zoom with the wheel or the buttons, and drag to move around.
-- **Export as SVG** gives a file that stays sharp at any size. Print is there too.
+- **Export** gives an SVG file that stays sharp at any size (PNG for the Sankey, CSV for the grid). Print is there too.
 - **Save** keeps every setting as a saved report, to open again or to share.
 
 ### Move cards

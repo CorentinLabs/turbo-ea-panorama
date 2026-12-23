@@ -1,6 +1,6 @@
 # Panorama Wide for Turbo EA
 
-A report that shows a whole landscape on one screen, a full-screen view for cards, and larger reports.
+A report that shows a whole landscape on one screen in seven views, a full-screen view for cards, and larger reports.
 
 What it does, how to install it and how to use it: [src/README.md](src/README.md).
 The signed file is in the latest release.
@@ -16,6 +16,34 @@ Taken on a blank Turbo EA with its demo data.
 ### Capability map, coloured by TIME model
 
 ![Capability map, coloured by TIME model](docs/images/panorama-capabilities.webp)
+
+### The View menu, by family
+
+![The View menu](docs/images/panorama-views-menu.webp)
+
+### Sunburst
+
+![Sunburst](docs/images/panorama-sunburst.webp)
+
+### Chord diagram
+
+![Chord diagram](docs/images/panorama-chord.webp)
+
+### Sankey diagram, with a chain of links
+
+![Sankey diagram](docs/images/panorama-sankey.webp)
+
+### Network and the groups it finds
+
+![Network](docs/images/panorama-network.webp)
+
+### Network, the cards around one card
+
+![Network around a card](docs/images/panorama-network-around.webp)
+
+### Cross grid
+
+![Cross grid](docs/images/panorama-grid.webp)
 
 ### Full screen
 

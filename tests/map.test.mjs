@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 // The browser loads the sources as modules; node needs to be told they are.
 const dir = mkdtempSync(join(tmpdir(), "panorama-"));
 writeFileSync(join(dir, "package.json"), '{"type":"module"}');
-for (const file of ["model.js", "layout.js", "moves.js", "chord.js", "sunburst.js", "chain.js"]) {
+for (const file of ["model.js", "layout.js", "moves.js", "chord.js", "sunburst.js", "chain.js", "grid.js", "network.js"]) {
   copyFileSync(fileURLToPath(new URL(`../src/frontend/${file}`, import.meta.url)), join(dir, file));
 }
 const { buildTree, countCards, NONE } = await import(pathToFileURL(join(dir, "model.js")));
@@ -326,4 +326,50 @@ test("sankey: one column per level, centred keeps only the paths through the nod
   const onData = chain.centerSankey(whole, "l2:d");
   assert.deepEqual(onData.columns, [1, 2, 2, 1]);
   assert.equal(chain.centerSankey(whole, "nothing"), null);
+});
+
+const grid = await import(pathToFileURL(join(dir, "grid.js")));
+const network = await import(pathToFileURL(join(dir, "network.js")));
+
+test("grid: a card with two values sits in each cell, not set only on demand", () => {
+  const gctx = { ...ctx, schema: [{ fields: [{ key: "kind", type: "single_select", options: [{ key: "b" }, { key: "a" }] }] }] };
+  const items = [
+    card("x", { attributes: { kind: "a" }, relations: [{ related_type: "Org", related_id: "o1", related_name: "Sales" }, { related_type: "Org", related_id: "o2", related_name: "Finance" }] }),
+    card("y", { attributes: { kind: "b" }, relations: [{ related_type: "Org", related_id: "o1", related_name: "Sales" }] }),
+    card("z"),
+  ];
+  const g = grid.buildGrid(items, { rows: "rel:Org", cols: "attr:kind", ctx: gctx });
+  assert.deepEqual(g.rows.map((r) => r.label), ["Finance", "Sales"]);
+  assert.deepEqual(g.cols.map((c) => c.key), ["b", "a"]);
+  assert.equal(g.cells.get("o1|a")[0].id, "x");
+  assert.equal(g.places.get("x").size, 2);
+  assert.equal(g.left, 1);
+  const all = grid.buildGrid(items, { rows: "rel:Org", cols: "attr:kind", ctx: gctx, showEmpty: true });
+  assert.equal(all.left, 0);
+  assert.ok(grid.gridCsv(g, { rowLabel: "Org" }).startsWith("Org,b,a\n"));
+  assert.equal(grid.gridCsv({ rows: [{ key: "r", label: "=cmd" }], cols: [], cells: new Map() }).split("\n")[1], "'=cmd");
+});
+
+test("network: two linked groups are found, hubs and lone cards counted apart", () => {
+  const rel = (to, type = "Application") => to.map((related_id) => ({ related_type: type, related_id, related_name: related_id }));
+  const items = [
+    card("a1", { relations: rel(["a2", "a3"]) }), card("a2", { relations: rel(["a3"]) }), card("a3", { relations: rel(["b1"]) }),
+    card("b1", { relations: rel(["b2", "b3"]) }), card("b2", { relations: rel(["b3"]) }), card("b3"), card("alone"),
+    card("hub", { relations: rel(["a1", "a2", "a3", "b1", "b2", "b3"]) }),
+  ];
+  const index = chain.linkIndex([{ type: "Application", items }]);
+  const net = network.buildNetwork(index, { viewIds: new Set(items.map((c) => c.id)), hubs: 5 });
+  assert.deepEqual(net.removed, ["hub"]);
+  assert.equal(net.lonely, 1);
+  const groupOf = (id) => net.nodes.find((n) => n.id === id).group;
+  assert.equal(groupOf("a1"), groupOf("a2"));
+  assert.notEqual(groupOf("a1"), groupOf("b1"));
+  assert.equal(net.groups.length, 2);
+  assert.ok(net.nodes.every((n) => Number.isFinite(n.x) && Number.isFinite(n.y)));
+  assert.deepEqual(network.shortestPath(net.neighbours, "a1", "b2"), ["a1", "a3", "b1", "b2"]);
+  assert.equal(network.within(net.neighbours, "a1", 1).size, 3);
+  const score = network.bridges(3, [[0, 1], [1, 2]]);
+  assert.deepEqual(score, [0, 1, 0]);
+  const again = network.buildNetwork(index, { viewIds: new Set(items.map((c) => c.id)), hubs: 5 });
+  assert.deepEqual(again.nodes.map((n) => [n.x, n.y]), net.nodes.map((n) => [n.x, n.y]));
 });
