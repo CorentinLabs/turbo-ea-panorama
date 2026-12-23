@@ -6,7 +6,7 @@ import { MapCanvas, MapPage } from "./canvas.js";
 import { ChordView, SelectionBar, SunburstView } from "./chordview.js";
 import { SankeyView } from "./sankeyview.js";
 import { layoutSunburst } from "./sunburst.js";
-import { buildSankey, buildSankeyFocus } from "./sankey.js";
+import { MAX_LEVELS, buildSankeyChain, centerSankey, chainPairs, chainSteps, linkIndex, nextTypes, walkChain } from "./chain.js";
 import { DIRECT, layoutChord } from "./chord.js";
 import { useMoveCards } from "./movecards.js";
 import { KEY } from "./key.js";
@@ -46,6 +46,8 @@ const DEFAULTS = {
   layout: "plan",
   // How the chord view links the cards: "direct" or "via:<type>"; empty = the usual one.
   links: "",
+  // The next links after the first one, each a list of card types.
+  chain: [],
   depth: 0,
   colorBy: "",
   background: "soft",
@@ -101,6 +103,56 @@ function useMapData(cardType, arrange) {
   const reload = React.useCallback(() => setAttempt((n) => n + 1), []);
   const ready = state.key === key;
   return { data: ready ? state.data : null, error: ready && state.error, reload };
+}
+
+/** The cards of the types the chain of links goes through, with their relations. */
+function useChainData(types) {
+  const [loaded, setLoaded] = React.useState({});
+  const wanted = types.join(",");
+  React.useEffect(() => {
+    let current = true;
+    for (const type of wanted ? wanted.split(",") : []) {
+      if (loaded[type]) continue;
+      api.get(`/reports/app-portfolio?type=${encodeURIComponent(type)}`)
+        .then((res) => current && setLoaded((old) => ({ ...old, [type]: res.items || [] })))
+        // Without the right to read them, those links are just not followed.
+        .catch(() => current && setLoaded((old) => ({ ...old, [type]: [] })));
+    }
+    return () => {
+      current = false;
+    };
+    // Each type is asked once; `loaded` only says which.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wanted]);
+  return loaded;
+}
+
+/** A level of the chain: one or more card types. */
+function PickTypes({ label, value, options, onChange, onRemove, removeLabel }) {
+  const known = value.filter((key) => options.some((option) => option.value === key));
+  return h(mui.Box, { sx: { display: "flex", alignItems: "center" } },
+    h(mui.TextField, {
+      select: true,
+      size: "small",
+      label,
+      value: known,
+      onChange: (event) => onChange(event.target.value),
+      sx: { minWidth: 170, maxWidth: 320 },
+      slotProps: {
+        inputLabel: { shrink: true },
+        select: {
+          multiple: true,
+          renderValue: (keys) => keys.map((key) => options.find((option) => option.value === key)?.label || key).join(", "),
+        },
+      },
+    },
+    options.map((option) => h(mui.MenuItem, { key: option.value, value: option.value },
+      h(mui.Checkbox, { size: "small", checked: known.includes(option.value), sx: { p: 0.25, mr: 1 } }),
+      option.icon && h(MaterialSymbol, { icon: option.icon, size: 18, color: option.color, style: { marginInlineEnd: 6 } }),
+      option.label))),
+    h(mui.Tooltip, { title: removeLabel },
+      h(mui.IconButton, { size: "small", "aria-label": removeLabel, onClick: onRemove },
+        h(MaterialSymbol, { icon: "close", size: 18 }))));
 }
 
 function useTimelineTools() {
@@ -337,6 +389,12 @@ function Report({ tools, types }) {
   const sankeyOn = config.layout === "sankey";
   // The views drawn from the links or as rings: no moving, no fitting.
   const drawn = chordOn || sunburstOn || sankeyOn;
+  const chain = config.chain || [];
+  const chainTypes = React.useMemo(() => [...new Set([
+    ...(links.startsWith("via:") ? [links.slice(4)] : []),
+    ...chain.flat(),
+  ])].filter((key) => key !== cardType), [links, chain, cardType]);
+  const chainData = useChainData((chordOn || sankeyOn) ? chainTypes : []);
 
   const colorOptions = [
     { value: "", label: t("blockColor") },
@@ -379,6 +437,23 @@ function Report({ tools, types }) {
     return { arriving, retiring };
   }, [lifecycles, date, timeline.todayMs]);
 
+  // ── The chain of links ─────────────────────────────────────────────────
+  const steps = React.useMemo(() => chainSteps(links, chain, cardType), [links, chain, cardType]);
+  const linkData = React.useMemo(() => {
+    const isThere = (lifecycle) => !tools || tools.isVisibleAtDate(lifecycle || {}, date, { persistRetired: false, previewPlanned: false });
+    const lists = [{ type: cardType, items: alive.items }];
+    for (const [type, list] of Object.entries(chainData)) {
+      if (type === cardType) continue;
+      lists.push({
+        type,
+        items: list.filter((item) => isThere(item.lifecycle)).map((item) => ({
+          ...item, relations: (item.relations || []).filter((rel) => !rel.lifecycle || isThere(rel.lifecycle)),
+        })),
+      });
+    }
+    return linkIndex(lists);
+  }, [alive, chainData, cardType, tools, date]);
+
   // ── Tree, colours, geometry ────────────────────────────────────────────
   const items = React.useMemo(
     () => alive.items.filter((item) => matchesFilters(item, config.search.trim(), config.filters, ctx)),
@@ -420,10 +495,15 @@ function Report({ tools, types }) {
   // only it and its links, up to `level` links away.
   const [pick, setPick] = React.useState(null);
   React.useEffect(() => setPick(null), [cardType, arrange]);
-  const focus = pick?.centered ? { id: pick.isCard ? pick.id : null, node: pick.node, level: pick.level } : null;
+  // The chord centres on a card and the cards it is linked to.
+  const focus = pick?.centered ? { id: pick.isCard ? pick.id : null, node: pick.node, level: 1 } : null;
+  const pairs = React.useMemo(
+    () => (steps.length > 1 ? (cards) => chainPairs(cards, steps, linkData) : null),
+    [steps, linkData],
+  );
   const drawChord = React.useCallback((colors) => layoutChord(roots, {
-    links, cardType, look, colors, groupColor: (root) => root.color, focus,
-  }), [roots, links, cardType, look, focus?.id, focus?.level]);
+    links, pairs, cardType, look, colors, groupColor: (root) => root.color, focus,
+  }), [roots, links, pairs, cardType, look, focus?.id]);
   const chord = React.useMemo(
     () => (chordOn ? drawChord(isDark ? { ink: "#e5e7eb" } : LIGHT) : null),
     [chordOn, drawChord, isDark],
@@ -436,19 +516,46 @@ function Report({ tools, types }) {
     () => (sunburstOn ? drawBurst(isDark ? { paper, ink: "#e5e7eb", dark: true } : LIGHT) : null),
     [sunburstOn, drawBurst, isDark, paper],
   );
-  const linkedType = visibleTypes.find((entry) => `via:${entry.key}` === links);
-  const sankey = React.useMemo(
-    () => {
-      if (!sankeyOn) return null;
-      const options = { links, cardType, look, typeColor: linkedType?.color || type?.color };
-      return (focus && buildSankeyFocus(roots, { ...options, focus })) || buildSankey(roots, options);
-    },
-    [sankeyOn, roots, links, cardType, look, linkedType, type, focus?.id, focus?.node, focus?.level],
+  const typeColor = React.useCallback(
+    (key) => visibleTypes.find((entry) => entry.key === key)?.color || type?.color,
+    [visibleTypes, type],
   );
+  const wholeSankey = React.useMemo(
+    () => (sankeyOn ? buildSankeyChain(roots, { steps, index: linkData, look, typeColor }) : null),
+    [sankeyOn, roots, steps, linkData, look, typeColor],
+  );
+  // Centred: only the paths through the node, on both sides.
+  const sankey = React.useMemo(
+    () => (focus?.node && centerSankey(wholeSankey, focus.node)) || wholeSankey,
+    [wholeSankey, focus?.node],
+  );
+  // What each level reached, for the types the next one can offer.
+  const reached = React.useMemo(() => {
+    if (!(chordOn || sankeyOn) || !steps.length) return [];
+    const start = items.map((item) => item.id);
+    return walkChain(start, steps, linkData);
+  }, [chordOn, sankeyOn, steps, linkData, items]);
+  const typeOption = (key) => {
+    const entry = visibleTypes.find((one) => one.key === key);
+    return entry && { value: key, label: typeLabel(entry, locale), icon: entry.icon, color: entry.color };
+  };
+  // The types linked to each level, for the level after it.
+  const chainOptions = chain.map((types, at) => {
+    const offered = (reached.length > at ? nextTypes(reached.slice(0, at + 1), linkData) : [])
+      .map(({ type: key }) => typeOption(key)).filter(Boolean);
+    for (const key of types) if (!offered.some((option) => option.value === key)) { const one = typeOption(key); if (one) offered.push(one); }
+    return offered;
+  });
+  const canAdd = steps.length === chain.length + 1 && steps.length < MAX_LEVELS
+    && reached.length === steps.length && nextTypes(reached, linkData).some(({ type: key }) => typeOption(key));
+  const addLevel = () => {
+    const [best] = nextTypes(reached, linkData).filter(({ type: key }) => typeOption(key));
+    if (best) update({ chain: [...chain, [best.type]] });
+  };
   const sankeyChart = React.useRef(null);
   // A new selection keeps the centring and its level, on the new card.
   const choose = React.useCallback((next) => setPick((old) => (next
-    ? { ...next, centered: next.center || (!!old?.centered && next.isCard), level: old?.level || 1 }
+    ? { ...next, centered: next.center || (!!old?.centered && next.isCard) }
     : old?.centered ? old : null)), []);
   const onSize = React.useCallback((size) => {
     // Small changes (a scrollbar, a chip row) keep the current arrangement.
@@ -643,7 +750,20 @@ function Report({ tools, types }) {
       onChange: (value) => update({ depth: value }),
     }),
     h(Pick, { label: t("colorBy"), value: config.colorBy, options: colorOptions, onChange: (value) => update({ colorBy: value }) }),
-    (chordOn || sankeyOn) && h(Pick, { label: t("linkedBy"), value: links, options: linkOptions, onChange: (value) => update({ links: value }) }),
+    (chordOn || sankeyOn) && h(Pick, { label: t("linkedBy"), value: links, options: linkOptions, onChange: (value) => update({ links: value, chain: [] }) }),
+    ...((chordOn || sankeyOn) ? chain.map((types, at) => h(PickTypes, {
+      key: `chain${at}`,
+      label: t("thenLinkedTo", { n: at + 2 }),
+      value: types,
+      options: chainOptions[at],
+      removeLabel: t("removeLevel"),
+      // A level left empty stops the chain there until a type is chosen again.
+      onChange: (value) => update({ chain: chain.map((types, i) => (i === at ? value : types)) }),
+      onRemove: () => update({ chain: chain.slice(0, at) }),
+    })) : []),
+    (chordOn || sankeyOn) && canAdd && h(mui.Tooltip, { title: t("addLevel") },
+      h(mui.IconButton, { size: "small", "aria-label": t("addLevel"), onClick: addLevel, "data-testid": "panorama-add-level" },
+        h(MaterialSymbol, { icon: "add_link", size: 20 }))),
     h(mui.TextField, {
       size: "small",
       label: t("search"),
@@ -708,11 +828,9 @@ function Report({ tools, types }) {
         canOpen: !!pick.id,
         wholeView: sankeyOn,
         centered: pick.centered && (chordOn || sankeyOn),
-        level: pick.level,
-        more: sankeyOn ? !!sankey?.more : !!chord?.more,
+
         onOpen: () => setOpenCard(pick.id),
         onCenter: () => setPick((old) => ({ ...old, centered: !old.centered, node: old.node || (old.isCard ? `c:${old.id}` : old.node) })),
-        onLevel: (level) => setPick((old) => ({ ...old, level })),
         onClear: () => setPick(null),
       }),
       moves.busy && h(mui.LinearProgress, { sx: { position: "fixed", top: 0, left: 0, right: 0, zIndex: "tooltip" } }),

@@ -39,6 +39,9 @@ export function readConfig(saved, defaults) {
     }];
   }));
   if (!isColor(config.colors) && !/^random:\d+$/.test(config.colors)) config.colors = "";
+  if (Array.isArray(config.chain)) {
+    config.chain = config.chain.filter(Array.isArray).map((types) => types.filter((type) => typeof type === "string")).slice(0, 9);
+  }
   return config;
 }
 

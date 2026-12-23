@@ -40,12 +40,6 @@ export default {
   centerOn: "Центрировать",
   // Whole view
   wholeView: "Весь вид",
-  // Level {n}
-  levelN: "Уровень {n}",
-  // One more level of links
-  moreLevel: "Ещё один уровень связей",
-  // One level less
-  lessLevel: "На уровень меньше",
   // Clear the selection
   clearSelection: "Снять выделение",
   // Linked by
@@ -54,6 +48,12 @@ export default {
   linkDirect: "Прямые связи",
   // Through {name}
   linkVia: "Через {name}",
+  // Level {n}: linked to
+  thenLinkedTo: "Уровень {n}: связан с",
+  // Add a link level
+  addLevel: "Добавить уровень связи",
+  // Remove this level
+  removeLevel: "Удалить этот уровень",
   // {n} links
   linkCount: "Связей: {n}",
   // No links between these cards.

@@ -40,12 +40,6 @@ export default {
   centerOn: "التوسيط عليها",
   // Whole view
   wholeView: "العرض الكامل",
-  // Level {n}
-  levelN: "المستوى {n}",
-  // One more level of links
-  moreLevel: "مستوى روابط إضافي",
-  // One level less
-  lessLevel: "مستوى أقل",
   // Clear the selection
   clearSelection: "مسح التحديد",
   // Linked by
@@ -54,6 +48,12 @@ export default {
   linkDirect: "روابط مباشرة",
   // Through {name}
   linkVia: "عبر {name}",
+  // Level {n}: linked to
+  thenLinkedTo: "المستوى {n}: مرتبط بـ",
+  // Add a link level
+  addLevel: "إضافة مستوى ارتباط",
+  // Remove this level
+  removeLevel: "إزالة هذا المستوى",
   // {n} links
   linkCount: "{n} روابط",
   // No links between these cards.

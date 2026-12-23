@@ -40,12 +40,6 @@ export default {
   centerOn: "居中显示",
   // Whole view
   wholeView: "完整视图",
-  // Level {n}
-  levelN: "第 {n} 级",
-  // One more level of links
-  moreLevel: "增加一级关联",
-  // One level less
-  lessLevel: "减少一级",
   // Clear the selection
   clearSelection: "清除选择",
   // Linked by
@@ -54,6 +48,12 @@ export default {
   linkDirect: "直接关联",
   // Through {name}
   linkVia: "通过{name}",
+  // Level {n}: linked to
+  thenLinkedTo: "第 {n} 级：关联到",
+  // Add a link level
+  addLevel: "添加关联层级",
+  // Remove this level
+  removeLevel: "移除此层级",
   // {n} links
   linkCount: "{n} 个关联",
   // No links between these cards.

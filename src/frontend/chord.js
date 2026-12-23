@@ -111,9 +111,10 @@ function ribbon(cx, cy, r, [a0, a1], [b0, b1]) {
  * groups; `look` the colour a card takes from "Colour cards by"; `colors` the
  * page (paper, ink, muted). Cards without any link are left out and counted.
  */
-export function layoutChord(roots, { links: choice, cardType, look = () => ({}), colors, groupColor = () => NEUTRAL, focus = null }) {
+export function layoutChord(roots, { links: choice, pairs, cardType, look = () => ({}), colors, groupColor = () => NEUTRAL, focus = null }) {
   let placed = cardsInOrder(roots);
-  let links = chordLinks(placed.map((entry) => entry.card), parseLinks(choice), cardType);
+  // `pairs` (a chain of links) gives the pairs itself, from the cards of the view.
+  let links = pairs ? pairs(placed.map((entry) => entry.card)) : chordLinks(placed.map((entry) => entry.card), parseLinks(choice), cardType);
   // Centred on a card: only the cards up to `focus.level` links away.
   let more = false;
   if (focus && placed.some((entry) => entry.card.id === focus.id)) {

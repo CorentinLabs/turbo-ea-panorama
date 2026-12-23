@@ -3,6 +3,15 @@
 All notable changes to this extension are documented here, newest first, in
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [1.4.0] - 2026-12-23
+
+### Added
+- Chain of links in the chord and Sankey views: after **Linked by**, add up to 10 levels, each linked to one or more card types, offered from what the level before really reaches. In the Sankey each level is a column; in the chord two cards are joined when the chain joins them.
+
+### Changed
+- In the Sankey, centring on a node keeps every path through it, on both sides, whatever the column.
+- The level buttons of the selection bar are gone: the chain of links replaces them.
+
 ## [1.3.1] - 2026-12-23
 
 ### Changed

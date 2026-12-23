@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 // The browser loads the sources as modules; node needs to be told they are.
 const dir = mkdtempSync(join(tmpdir(), "panorama-"));
 writeFileSync(join(dir, "package.json"), '{"type":"module"}');
-for (const file of ["model.js", "layout.js", "moves.js", "chord.js", "sunburst.js", "sankey.js"]) {
+for (const file of ["model.js", "layout.js", "moves.js", "chord.js", "sunburst.js", "chain.js"]) {
   copyFileSync(fileURLToPath(new URL(`../src/frontend/${file}`, import.meta.url)), join(dir, file));
 }
 const { buildTree, countCards, NONE } = await import(pathToFileURL(join(dir, "model.js")));
@@ -250,7 +250,7 @@ test("chord: a card placed twice is drawn once, cards without links are counted 
 });
 
 const { layoutSunburst } = await import(pathToFileURL(join(dir, "sunburst.js")));
-const { buildSankey } = await import(pathToFileURL(join(dir, "sankey.js")));
+const chain = await import(pathToFileURL(join(dir, "chain.js")));
 const linkedTree = () => tree({ arrange: "rel:Service", showEmpty: false }, {
   items: [linked("a", "block"), linked("b", "block", "empty"), card("c", { relations: [{ related_type: "Interface", related_id: "i", related_name: "Feed" }, { related_type: "Service", related_id: "empty" }] })],
   structure,
@@ -266,9 +266,11 @@ test("sunburst: one slice per block and per placed card, zoom keeps the branch",
 });
 
 test("sankey: blocks to cards to the linked type, a card placed twice has two flows in", () => {
-  const sankey = buildSankey(linkedTree(), { links: "via:Interface", cardType: "Application" });
+  const roots = linkedTree();
+  const index = chain.linkIndex([{ type: "Application", items: roots.flatMap(function all(node) { return [...node.cards, ...node.children.flatMap(all)]; }) }]);
+  const sankey = chain.buildSankeyChain(roots, { steps: chain.chainSteps("via:Interface", [], "Application"), index });
   assert.equal(sankey.flows.filter((f) => f.target === "c:b").length, 2);
-  assert.ok(sankey.flows.some((f) => f.source === "c:c" && f.target === "r:i"));
+  assert.ok(sankey.flows.some((f) => f.source === "c:c" && f.target === "l1:i"));
   assert.deepEqual(sankey.columns, [2, 3, 1]);
 });
 
@@ -281,25 +283,47 @@ test("chord: centred on a card, one level of links after another", () => {
   assert.equal(chordModule.neighbourhood(pairs, "a", 3).more, false);
 });
 
-test("sankey: centred on a card, each card once, at the first level reached", async () => {
-  const { buildSankeyFocus } = await import(pathToFileURL(join(dir, "sankey.js")));
-  const via = (id, ...to) => card(id, { relations: to.map((related_id) => ({ related_type: "Interface", related_id, related_name: related_id })) });
-  const root = { key: "r", label: "R", color: "#333", children: [], cards: [via("a", "i1", "i2"), via("b", "i1", "i3"), via("c", "i2", "i3"), via("d", "i4")] };
-  const one = buildSankeyFocus([root], { links: "via:Interface", cardType: "Application", focus: { id: "a", level: 1 } });
-  assert.deepEqual(one.columns, [1, 1, 2, 2]);
-  assert.equal(one.more, false);
-  assert.equal(new Set(one.nodes.map((n) => n.name)).size, one.nodes.length);
+// Two apps, each with an interface; both interfaces carry the same data object.
+const chainLists = () => [
+  { type: "Application", items: [
+    card("a", { relations: [{ related_type: "Interface", related_id: "i1", related_name: "I1" }] }),
+    card("b", { relations: [{ related_type: "Interface", related_id: "i2", related_name: "I2" }] }),
+    card("c"),
+  ] },
+  { type: "Interface", items: [
+    card("i1", { relations: [{ related_type: "Application", related_id: "a" }, { related_type: "DataObject", related_id: "d", related_name: "Order" }] }),
+    card("i2", { relations: [{ related_type: "DataObject", related_id: "d", related_name: "Order" }] }),
+  ] },
+];
+
+test("chain: each level follows the types chosen, never straight back", () => {
+  const index = chain.linkIndex(chainLists());
+  const steps = chain.chainSteps("via:Interface", [["DataObject"], ["Interface"]], "Application");
+  assert.deepEqual(steps, [["Interface"], ["DataObject"], ["Interface"]]);
+  const levels = chain.walkChain(["a"], steps, index);
+  assert.deepEqual(levels.map((level) => [...level.keys()].sort()), [["i1"], ["d"], ["i2"]]);
+  assert.deepEqual(chain.nextTypes(chain.walkChain(["a"], steps.slice(0, 1), index), index), [{ type: "DataObject", count: 1 }]);
+  assert.equal(chain.chainSteps("direct", Array.from({ length: 12 }, () => ["X"]), "Application").length, chain.MAX_LEVELS);
 });
 
-test("sankey: centred on a block or on a linked card, its own cards come first", async () => {
-  const { buildSankeyFocus } = await import(pathToFileURL(join(dir, "sankey.js")));
-  const via = (id, ...to) => card(id, { relations: to.map((related_id) => ({ related_type: "Interface", related_id, related_name: related_id })) });
-  const block = { key: "blk", label: "Block", color: "#333", children: [], cards: [via("a", "i1"), via("b", "i2")] };
-  const other = { key: "o", label: "Other", color: "#444", children: [], cards: [via("c", "i1"), via("d", "i2")] };
-  const options = { links: "via:Interface", cardType: "Application" };
-  const onBlock = buildSankeyFocus([block, other], { ...options, focus: { node: "b:blk", level: 2 } });
-  assert.deepEqual(onBlock.columns, [1, 2, 2, 2]);
-  const onLink = buildSankeyFocus([block, other], { ...options, focus: { node: "r:i1", level: 1 } });
-  assert.deepEqual(onLink.columns, [1, 2]);
-  assert.equal(onLink.more, false);
+test("chain: the chord joins the cards that reach the same element at the last level", () => {
+  const index = chain.linkIndex(chainLists());
+  const cards = chainLists()[0].items;
+  const pairs = chain.chainPairs(cards, chain.chainSteps("via:Interface", [["DataObject"]], "Application"), index);
+  assert.deepEqual(pairs, [{ a: "a", b: "b", via: ["Order"], weight: 1 }]);
+  const back = chain.chainPairs(cards, chain.chainSteps("via:Interface", [["DataObject"], ["Interface"], ["Application"]], "Application"), index);
+  assert.deepEqual(back.map((p) => [p.a, p.b]), [["a", "b"]]);
+});
+
+test("sankey: one column per level, centred keeps only the paths through the node", () => {
+  const index = chain.linkIndex(chainLists());
+  const roots = [{ key: "x", label: "X", color: "#333", children: [], cards: chainLists()[0].items }];
+  const steps = chain.chainSteps("via:Interface", [["DataObject"]], "Application");
+  const whole = chain.buildSankeyChain(roots, { steps, index });
+  assert.deepEqual(whole.columns, [1, 3, 2, 1]);
+  const onA = chain.centerSankey(whole, "c:a");
+  assert.deepEqual(onA.nodes.map((n) => n.name).sort(), ["b:x", "c:a", "l1:i1", "l2:d"]);
+  const onData = chain.centerSankey(whole, "l2:d");
+  assert.deepEqual(onData.columns, [1, 2, 2, 1]);
+  assert.equal(chain.centerSankey(whole, "nothing"), null);
 });

@@ -45,18 +45,21 @@ Needs Turbo EA 2.247.0 or later.
 - **Chord diagram**: the cards around a circle, grouped by the first level of the map, with a ribbon
   between each pair of linked cards. **Linked by** chooses the links: through interfaces (the flows),
   through another related type, or the direct links between cards. Point at a card to bring its links
-  forward; click it to open it. Cards without any link are left out and counted below the circle.
+  forward. Cards without any link are left out and counted below the circle.
 - **Sunburst**: the blocks as rings, the first level in the middle and the cards outside. Click a
   block to zoom on it, the middle to go back up, a card to open it.
-- In the chord, sunburst and Sankey views, a **click selects** a card and a bar above the view offers
-  **Open the card** and, for the chord and the Sankey, **Centre on it**: only the card and its links
-  stay, and **+** adds one more level of links (the links of the cards just reached). A double click
-  opens the card.
-  In the Sankey one click centres directly on any node, card, block or linked card; **Whole view**
-  goes back to everything.
 - **Sankey diagram**: the blocks on the left, the cards in the middle and, on the right, what
-  **Linked by** names. Point at a node to bring its flows forward; click a card to open it. The export
-  is a PNG picture.
+  **Linked by** names. Point at a node to bring its flows forward. The export is a PNG picture.
+- **Chain of links** (chord and Sankey): next to **Linked by**, the link button adds a level, **Level
+  2: linked to**, which offers only the types really linked to what the level before reached, with
+  several at once if needed (for example Application, then Interface, then Data Object). Up to 10
+  levels; the cross removes a level and the ones after it. In the Sankey each level is a column; in
+  the chord two cards are joined when the chain leads from one to the other, or both to the same card
+  at the last level.
+- In the chord, sunburst and Sankey views, a **click selects** a card and a bar above the view offers
+  **Open the card**. In the chord, **Centre on it** keeps only the card and the cards it is joined to.
+  In the Sankey one click centres directly on any node, card, block or linked card: only the paths
+  through it stay, and **Whole view** goes back to everything. A double click opens the card.
 - **Table**: the same content as rows.
 - **Colour cards by**: subtype, field, tag or number of linked cards, with a legend. Values without a
   colour in the metamodel get one.

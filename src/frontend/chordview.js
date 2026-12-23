@@ -278,7 +278,7 @@ export function SunburstView({ burst, inPage, selected, onSelect, onOpen, onPath
  * button to open its card, and for the views of links the centring on it, one
  * level of links after another.
  */
-export function SelectionBar({ name, canCenter, canOpen = true, wholeView, centered, level, more, onOpen, onCenter, onLevel, onClear, t }) {
+export function SelectionBar({ name, canCenter, canOpen = true, wholeView, centered, onOpen, onCenter, onClear, t }) {
   return h(mui.Paper, {
     variant: "outlined",
     "data-testid": "panorama-selection",
@@ -294,14 +294,6 @@ export function SelectionBar({ name, canCenter, canOpen = true, wholeView, cente
           size: "small", variant: centered ? "contained" : "outlined",
           startIcon: h(MaterialSymbol, { icon: "center_focus_strong", size: 18 }), onClick: onCenter,
         }, t("centerOn"))),
-    centered && h(mui.Box, { sx: { display: "flex", alignItems: "center", gap: 0.25 } },
-      h(mui.Tooltip, { title: t("lessLevel") }, h("span", null,
-        h(mui.IconButton, { size: "small", disabled: level <= 1, onClick: () => onLevel(level - 1), "aria-label": t("lessLevel") },
-          h(MaterialSymbol, { icon: "remove", size: 18 })))),
-      h(mui.Typography, { variant: "body2", sx: { minWidth: 64, textAlign: "center" } }, t("levelN", { n: level })),
-      h(mui.Tooltip, { title: t("moreLevel") }, h("span", null,
-        h(mui.IconButton, { size: "small", disabled: !more, onClick: () => onLevel(level + 1), "aria-label": t("moreLevel") },
-          h(MaterialSymbol, { icon: "add", size: 18 }))))),
     h(mui.Box, { sx: { flex: 1 } }),
     h(mui.IconButton, { size: "small", onClick: onClear, "aria-label": t("clearSelection") }, h(MaterialSymbol, { icon: "close", size: 18 })));
 }
