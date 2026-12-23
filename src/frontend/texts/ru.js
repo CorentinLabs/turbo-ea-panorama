@@ -28,6 +28,36 @@ export default {
   layoutSunburst: "Солнечная диаграмма",
   // Sankey diagram
   layoutSankey: "Диаграмма Сэнки",
+  // To the end
+  repeat: "До конца",
+  // Repeat the levels to the end of the chain
+  repeatOff: "Повторять уровни до конца цепочки",
+  // The levels repeat until the chain ends; a loop stops it
+  repeatOn: "Уровни повторяются до конца цепочки; цикл её останавливает",
+  // Direction
+  flowWay: "Направление",
+  // With the flows
+  flowDown: "По направлению потоков",
+  // Against the flows
+  flowUp: "Против потоков",
+  // Both ways
+  flowBoth: "В обе стороны",
+  // Only flows linked to
+  throughLabel: "Только потоки, связанные с",
+  // Any card
+  throughAny: "Любая карточка",
+  // Click a card: it opens on the side and what it is linked to lights up.
+  netHint: "Нажмите на карточку: она откроется сбоку, а связанное с ней подсветится.",
+  // Links around
+  netAroundLabel: "Связи вокруг",
+  // {n} away
+  netSteps: "через {n}",
+  // No other card is linked to it.
+  netAlone: "С ней не связана ни одна другая карточка.",
+  // Back
+  back: "Назад",
+  // Forward
+  forward: "Вперёд",
   // View
   view: "Вид",
   // Maps
@@ -100,14 +130,8 @@ export default {
   netLess: "Меньше связей вокруг",
   // More links around
   netMore: "Больше связей вокруг",
-  // Links around: {n}
-  netAround: "{n} связей вокруг",
   // Path to
   netPathTo: "Путь к",
-  // {n} links on the way
-  netPathSteps: "{n} связей на пути",
-  // No path between these cards
-  netNoPath: "Нет пути между этими карточками",
   // Click a group to keep only it:
   netGroupsHint: "Щелчок по группе оставляет только её:",
   // {cards} cards, {links} links, {groups} groups
@@ -128,8 +152,6 @@ export default {
   sunburstHint: "Нажмите на блок, чтобы приблизить его, на карточку, чтобы выбрать её. Двойной щелчок открывает карточку.",
   // Open the card
   openCard: "Открыть карточку",
-  // Centre on it
-  centerOn: "Центрировать",
   // Whole view
   wholeView: "Весь вид",
   // Clear the selection

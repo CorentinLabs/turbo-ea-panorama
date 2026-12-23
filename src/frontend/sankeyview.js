@@ -21,10 +21,20 @@ function useECharts() {
   return tools;
 }
 
-export function SankeyView({ sankey, inPage, selected, onSelect, onOpen, onChart, t }) {
+export function SankeyView({ sankey, inPage, selected, onSelect, onOpen, onChart, barGap, t }) {
   const tools = useECharts();
   const boxRef = React.useRef(null);
   const room = useRoomBelow(boxRef, inPage);
+  const [width, setWidth] = React.useState(1200);
+  React.useLayoutEffect(() => {
+    const box = boxRef.current;
+    if (!box) return undefined;
+    const read = () => setWidth((old) => (Math.abs(old - box.clientWidth) > 40 ? box.clientWidth : old));
+    read();
+    const observer = new ResizeObserver(read);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, []);
   const { palette } = mui.useTheme();
   const tall = Math.max(...sankey.columns, 1) * 18 + 40;
   const names = React.useMemo(() => new Map(sankey.nodes.map((node) => [node.name, node.display])), [sankey]);
@@ -44,13 +54,18 @@ export function SankeyView({ sankey, inPage, selected, onSelect, onOpen, onChart
       type: "sankey",
       left: 8,
       right: 230,
-      top: 12,
+      // Room for the back and forward panel in the corner.
+      top: barGap ? 60 : 12,
       bottom: 12,
       nodeGap: 6,
       nodeWidth: 14,
       layoutIterations: 32,
       emphasis: { focus: "adjacency" },
-      label: { color: palette.text.primary, fontSize: 11, formatter: (item) => item.data.display },
+      // Each label fits in its column: long names are cut, the tooltip has them.
+      label: {
+        color: palette.text.primary, fontSize: 11, formatter: (item) => item.data.display,
+        width: Math.max(60, Math.floor((width - 250) / Math.max(1, sankey.columns.length - 1)) - 24), overflow: "truncate",
+      },
       lineStyle: { color: "gradient", opacity: 0.3, curveness: 0.5 },
       data: sankey.nodes.map((node) => {
         const chosen = node.name === selected;
@@ -62,7 +77,7 @@ export function SankeyView({ sankey, inPage, selected, onSelect, onOpen, onChart
       }),
       links: sankey.flows,
     }],
-  }), [sankey, names, palette.text.primary, selected]);
+  }), [sankey, names, palette.text.primary, selected, barGap, width]);
   // The selected card keeps its flows forward, as when it is pointed at.
   React.useEffect(() => {
     const chart = chartRef.current;
@@ -80,7 +95,10 @@ export function SankeyView({ sankey, inPage, selected, onSelect, onOpen, onChart
     "data-testid": "panorama-sankey",
     sx: inPage
       // Few nodes do not need the whole screen: thick bands read badly.
-      ? { height: Math.min(4000, Math.max(Math.min(room, Math.max(...sankey.columns, 1) * 56 + 60), tall, 180)), overflow: "auto" }
+      ? {
+          height: Math.min(4000, Math.max(Math.min(room, Math.max(...sankey.columns, 1) * 56 + 60), tall, 180) + (barGap ? 48 : 0)),
+          overflow: "auto", border: 1, borderColor: "divider", borderRadius: 1, bgcolor: "background.paper",
+        }
       : { flex: 1, minHeight: 0, overflow: "auto", bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 1 },
   },
     !sankey.flows.length
@@ -88,6 +106,9 @@ export function SankeyView({ sankey, inPage, selected, onSelect, onOpen, onChart
       : tools
         ? h(mui.Box, { sx: { height: inPage ? "100%" : Math.max(tall, 300), minHeight: "100%" } },
             h(tools.EChart, {
+              // A new drawing for each centring: ECharts keeps no pointer on
+              // the nodes of the one before.
+              key: sankey.focus?.node || "whole",
               option,
               ariaLabel: t("layoutSankey"),
               onInit: (chart) => {
@@ -99,11 +120,13 @@ export function SankeyView({ sankey, inPage, selected, onSelect, onOpen, onChart
               },
               onClick: (item) => {
                 if (item.dataType !== "node") return;
-                // A click centres the Sankey on the node, whatever its column.
-                onSelect({
-                  id: item.data.cardId, node: item.data.name, name: item.data.display, center: true,
-                  isCard: !!item.data.isCard || item.data.name.startsWith("c:"),
-                });
+                // A click centres the Sankey on the node, whatever its column,
+                // once ECharts is done with the click on the current drawing.
+                const data = item.data;
+                window.setTimeout(() => handlers.current.onSelect({
+                  id: data.cardId, node: data.name, name: data.display, center: true,
+                  isCard: !!data.isCard || data.name.startsWith("c:"),
+                }), 0);
               },
             }))
         : h(mui.LinearProgress, null));

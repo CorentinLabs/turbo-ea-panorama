@@ -28,6 +28,36 @@ export default {
   layoutSunburst: "مخطط الشمس",
   // Sankey diagram
   layoutSankey: "مخطط سانكي",
+  // To the end
+  repeat: "حتى النهاية",
+  // Repeat the levels to the end of the chain
+  repeatOff: "كرّر المستويات حتى نهاية السلسلة",
+  // The levels repeat until the chain ends; a loop stops it
+  repeatOn: "تتكرر المستويات حتى تنتهي السلسلة، وتوقفها الحلقة",
+  // Direction
+  flowWay: "الاتجاه",
+  // With the flows
+  flowDown: "باتجاه التدفقات",
+  // Against the flows
+  flowUp: "عكس التدفقات",
+  // Both ways
+  flowBoth: "في الاتجاهين",
+  // Only flows linked to
+  throughLabel: "التدفقات المرتبطة بـ فقط",
+  // Any card
+  throughAny: "أي بطاقة",
+  // Click a card: it opens on the side and what it is linked to lights up.
+  netHint: "انقر على بطاقة: تُفتح جانبًا ويضيء ما يرتبط بها.",
+  // Links around
+  netAroundLabel: "الروابط حولها",
+  // {n} away
+  netSteps: "على بعد {n}",
+  // No other card is linked to it.
+  netAlone: "لا ترتبط بها أي بطاقة أخرى.",
+  // Back
+  back: "السابق",
+  // Forward
+  forward: "التالي",
   // View
   view: "العرض",
   // Maps
@@ -100,14 +130,8 @@ export default {
   netLess: "روابط أقل حولها",
   // More links around
   netMore: "روابط أكثر حولها",
-  // Links around: {n}
-  netAround: "{n} روابط حولها",
   // Path to
   netPathTo: "مسار إلى",
-  // {n} links on the way
-  netPathSteps: "{n} روابط في الطريق",
-  // No path between these cards
-  netNoPath: "لا يوجد مسار بين هذه البطاقات",
   // Click a group to keep only it:
   netGroupsHint: "انقر على مجموعة لإبقائها وحدها:",
   // {cards} cards, {links} links, {groups} groups
@@ -128,8 +152,6 @@ export default {
   sunburstHint: "انقر على كتلة لتكبيرها، وعلى بطاقة لتحديدها. النقر المزدوج يفتح البطاقة.",
   // Open the card
   openCard: "فتح البطاقة",
-  // Centre on it
-  centerOn: "التوسيط عليها",
   // Whole view
   wholeView: "العرض الكامل",
   // Clear the selection

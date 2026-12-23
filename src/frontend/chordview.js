@@ -109,7 +109,8 @@ export function ZoomStage({ width, height, inPage, t, onClear, testId, overlay, 
         // No frame around a clicked element; a thin line marks it for the keyboard.
         "& g[tabindex]:focus": { outline: "none" },
         "& g[tabindex]:focus-visible > path": { stroke: "currentColor", strokeWidth: 1.5 },
-        ...(inPage ? { height: room } : { flex: 1, minHeight: 0, bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 1 }),
+        bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 1,
+        ...(inPage ? { height: room } : { flex: 1, minHeight: 0 }),
       },
     },
       h("svg", { width: "100%", height: "100%", style: { display: "block", fontFamily: FONT } },
@@ -271,30 +272,4 @@ export function SunburstView({ burst, inPage, selected, onSelect, onOpen, onPath
         x: arc.text.x, y: arc.text.y, dy: arc.text.dy, fontSize: arc.text.fontSize, fill: arc.text.fill,
         textAnchor: arc.text.textAnchor, transform: arc.text.transform, style: { pointerEvents: "none" },
       }, arc.text.text))));
-}
-
-/**
- * What is selected in the chord, sunburst and Sankey views: its name, a
- * button to open its card, and for the views of links the centring on it, one
- * level of links after another.
- */
-export function SelectionBar({ name, canCenter, canOpen = true, wholeView, centered, onOpen, onCenter, onClear, extra, t }) {
-  return h(mui.Paper, {
-    variant: "outlined",
-    "data-testid": "panorama-selection",
-    sx: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1, px: 1.5, py: 0.75, mb: 1 },
-  },
-    h(MaterialSymbol, { icon: "ads_click", size: 18 }),
-    h(mui.Typography, { variant: "subtitle2", noWrap: true, sx: { maxWidth: 320 } }, name),
-    canOpen && h(mui.Button, { size: "small", startIcon: h(MaterialSymbol, { icon: "open_in_new", size: 18 }), onClick: onOpen }, t("openCard")),
-    // Where a click already centres, the button only leads back to the whole view.
-    canCenter && (wholeView && centered
-      ? h(mui.Button, { size: "small", variant: "outlined", startIcon: h(MaterialSymbol, { icon: "zoom_out_map", size: 18 }), onClick: onCenter }, t("wholeView"))
-      : h(mui.Button, {
-          size: "small", variant: centered ? "contained" : "outlined",
-          startIcon: h(MaterialSymbol, { icon: "center_focus_strong", size: 18 }), onClick: onCenter,
-        }, t("centerOn"))),
-    extra,
-    h(mui.Box, { sx: { flex: 1 } }),
-    h(mui.IconButton, { size: "small", onClick: onClear, "aria-label": t("clearSelection") }, h(MaterialSymbol, { icon: "close", size: 18 })));
 }

@@ -28,6 +28,36 @@ export default {
   layoutSunburst: "旭日图",
   // Sankey diagram
   layoutSankey: "桑基图",
+  // To the end
+  repeat: "直到末端",
+  // Repeat the levels to the end of the chain
+  repeatOff: "重复各层直到链条末端",
+  // The levels repeat until the chain ends; a loop stops it
+  repeatOn: "各层重复直到链条结束；遇到循环即停止",
+  // Direction
+  flowWay: "方向",
+  // With the flows
+  flowDown: "顺着数据流",
+  // Against the flows
+  flowUp: "逆着数据流",
+  // Both ways
+  flowBoth: "双向",
+  // Only flows linked to
+  throughLabel: "仅限关联到",
+  // Any card
+  throughAny: "任意卡片",
+  // Click a card: it opens on the side and what it is linked to lights up.
+  netHint: "点击卡片：它会在侧边打开，与之关联的内容会高亮。",
+  // Links around
+  netAroundLabel: "周围的关联",
+  // {n} away
+  netSteps: "相距 {n}",
+  // No other card is linked to it.
+  netAlone: "没有其他卡片与之关联。",
+  // Back
+  back: "上一步",
+  // Forward
+  forward: "下一步",
   // View
   view: "视图",
   // Maps
@@ -100,14 +130,8 @@ export default {
   netLess: "减少周围关联",
   // More links around
   netMore: "增加周围关联",
-  // Links around: {n}
-  netAround: "周围 {n} 层关联",
   // Path to
   netPathTo: "路径到",
-  // {n} links on the way
-  netPathSteps: "路径上 {n} 个关联",
-  // No path between these cards
-  netNoPath: "这些卡片之间没有路径",
   // Click a group to keep only it:
   netGroupsHint: "点击分组只保留该分组：",
   // {cards} cards, {links} links, {groups} groups
@@ -128,8 +152,6 @@ export default {
   sunburstHint: "点击区块可放大，点击卡片可选中。双击可打开卡片。",
   // Open the card
   openCard: "打开卡片",
-  // Centre on it
-  centerOn: "居中显示",
   // Whole view
   wholeView: "完整视图",
   // Clear the selection

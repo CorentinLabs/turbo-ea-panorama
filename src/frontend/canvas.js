@@ -150,12 +150,14 @@ export function MapPage({ map, moves, onWidth, onOpen }) {
     observer.observe(box);
     return () => observer.disconnect();
   }, [onWidth]);
-  return h(mui.Box, {
-    ref,
-    "data-testid": "panorama-page",
-    onPointerDown: start,
-    sx: { position: "relative", height: Math.max(map.height, 120), fontFamily: FONT, userSelect: moves.active ? "none" : undefined, ...TITLES },
-  }, h(Shapes, { groups: map.groups, onOpen: open, moving: moves.active }), overlay);
+  // A frame around the map, as around the dependency view.
+  return h(mui.Box, { sx: { border: 1, borderColor: "divider", borderRadius: 1, bgcolor: "background.paper", p: 1.5 } },
+    h(mui.Box, {
+      ref,
+      "data-testid": "panorama-page",
+      onPointerDown: start,
+      sx: { position: "relative", height: Math.max(map.height, 120), fontFamily: FONT, userSelect: moves.active ? "none" : undefined, ...TITLES },
+    }, h(Shapes, { groups: map.groups, onOpen: open, moving: moves.active }), overlay));
 }
 
 /** The room left under the toolbar, so that the whole map is in sight. */
@@ -283,10 +285,9 @@ export function MapCanvas({ map, moves, inPage, onSize, onOpen, t }) {
       onPointerCancel: endDrag,
       sx: {
         position: "relative",
-        // In the page there is no frame, as around the other reports.
-        ...(inPage
-          ? { height: room }
-          : { flex: 1, minHeight: 0, bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 1 }),
+        // A frame around the area that moves, as around the dependency view.
+        bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 1,
+        ...(inPage ? { height: room } : { flex: 1, minHeight: 0 }),
         overflow: "hidden",
         touchAction: "none",
         userSelect: "none",

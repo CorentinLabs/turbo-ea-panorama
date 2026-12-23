@@ -3,14 +3,14 @@
 import { translate } from "./i18n.js";
 import { LIGHT, layoutMap, measure } from "./layout.js";
 import { MapCanvas, MapPage } from "./canvas.js";
-import { ChordView, SelectionBar, SunburstView } from "./chordview.js";
+import { ChordView, SunburstView } from "./chordview.js";
 import { SankeyView } from "./sankeyview.js";
 import { GridView } from "./gridview.js";
 import { NetworkView } from "./networkview.js";
 import { buildGrid, cellValues, gridCsv } from "./grid.js";
 import { buildNetwork, bridges, shortestPath, within } from "./network.js";
 import { layoutSunburst } from "./sunburst.js";
-import { MAX_LEVELS, buildSankeyChain, centerSankey, chainPairs, chainSteps, linkIndex, nextTypes, walkChain } from "./chain.js";
+import { BOTH, DOWN, MAX_LEVELS, UP, buildSankeyChain, centerSankey, chainPairs, chainSteps, linkIndex, nextTypes, walkChain } from "./chain.js";
 import { DIRECT, layoutChord } from "./chord.js";
 import { useMoveCards } from "./movecards.js";
 import { KEY } from "./key.js";
@@ -54,11 +54,16 @@ const DEFAULTS = {
   links: "",
   // The next links after the first one, each a list of card types.
   chain: [],
+  // Which way the links are followed ("down" with the flows, "up", "both"),
+  // the chain repeated to its end, and the cards the flows must carry.
+  flowWay: "down",
+  chainRepeat: false,
+  through: [],
   // The cross grid: its rows and columns ("rel:<type>", "attr:<field>", …).
   gridRows: "",
   gridCols: "",
   gridCount: false,
-  gridEmpty: false,
+  gridEmpty: true,
   // The network: the types of cards shown with the report's own, how cards
   // are coloured and sized, and above how many links a card is left out.
   netTypes: [],
@@ -253,34 +258,82 @@ function ViewPicker({ value, onChange, t, compact }) {
           h(mui.Typography, { variant: "caption", color: "text.secondary", sx: { whiteSpace: "normal", display: "block" } }, option.help))))));
 }
 
-/** In the selection bar of the network: how far around, and a path to another card. */
-function NetworkTools({ net, level, onLevel, pathTo, onPathTo, from, found, t }) {
-  const options = React.useMemo(
-    () => net.nodes.filter((node) => node.id !== from).map((node) => ({ id: node.id, label: node.name, type: node.typeLabel }))
-      .sort((a, b) => a.label.localeCompare(b.label)),
-    [net, from],
-  );
-  return h(mui.Box, { sx: { display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" } },
+/** A small panel over a view, in its top left corner. */
+function Overlay({ children, testId }) {
+  return h(mui.Paper, {
+    elevation: 3,
+    "data-testid": testId,
+    sx: {
+      position: "absolute", top: 8, insetInlineStart: 8, zIndex: 2, maxWidth: "min(440px, calc(100% - 64px))",
+      px: 1.25, py: 0.75, display: "flex", flexDirection: "column", gap: 0.75,
+    },
+  }, children);
+}
+
+/** Over the network: what a click does, then around the card and a path from it. */
+function NetworkTools({ net, pick, level, onLevel, pathTo, onPathTo, found, onClear, t }) {
+  // Only the cards a chain of links reaches, the nearest first: the others
+  // have no path to offer.
+  const options = React.useMemo(() => {
+    if (!pick) return [];
+    const far = within(net.neighbours, pick.id, Infinity);
+    const byId = new Map(net.nodes.map((node) => [node.id, node]));
+    return [...far.entries()].filter(([id]) => id !== pick.id)
+      .map(([id, steps]) => ({ id, label: byId.get(id)?.name || "", type: byId.get(id)?.typeLabel || "", steps }))
+      .sort((a, b) => a.steps - b.steps || a.label.localeCompare(b.label));
+  }, [net, pick]);
+  if (!pick) {
+    return h(Overlay, { testId: "panorama-network-tools" },
+      h(mui.Typography, { variant: "caption", color: "text.secondary", sx: { display: "flex", alignItems: "center", gap: 0.75 } },
+        h(MaterialSymbol, { icon: "touch_app", size: 16 }), t("netHint")));
+  }
+  const names = new Map(net.nodes.map((node) => [node.id, node.name]));
+  return h(Overlay, { testId: "panorama-network-tools" },
+    h(mui.Box, { sx: { display: "flex", alignItems: "center", gap: 0.75 } },
+      h(MaterialSymbol, { icon: "ads_click", size: 18 }),
+      h(mui.Typography, { variant: "subtitle2", noWrap: true, sx: { flex: 1, minWidth: 0 } }, pick.name),
+      h(mui.IconButton, { size: "small", onClick: onClear, "aria-label": t("clearSelection") }, h(MaterialSymbol, { icon: "close", size: 18 }))),
     !pathTo && h(mui.Box, { sx: { display: "flex", alignItems: "center", gap: 0.25 } },
+      h(mui.Typography, { variant: "body2", color: "text.secondary", sx: { flex: 1 } }, t("netAroundLabel")),
       h(mui.Tooltip, { title: t("netLess") }, h("span", null,
         h(mui.IconButton, { size: "small", disabled: level <= 1, onClick: () => onLevel(level - 1), "aria-label": t("netLess") },
           h(MaterialSymbol, { icon: "remove", size: 18 })))),
-      h(mui.Typography, { variant: "body2", sx: { minWidth: 96, textAlign: "center" } }, t("netAround", { n: level })),
+      h(mui.Typography, { variant: "body2", fontWeight: 600, sx: { minWidth: 24, textAlign: "center" } }, level),
       h(mui.Tooltip, { title: t("netMore") }, h("span", null,
-        h(mui.IconButton, { size: "small", disabled: level >= 4, onClick: () => onLevel(level + 1), "aria-label": t("netMore") },
+        h(mui.IconButton, { size: "small", disabled: level >= 6, onClick: () => onLevel(level + 1), "aria-label": t("netMore") },
           h(MaterialSymbol, { icon: "add", size: 18 }))))),
-    h(mui.Autocomplete, {
-      size: "small",
-      options,
-      value: options.find((option) => option.id === pathTo) || null,
-      onChange: (_event, option) => onPathTo(option?.id || null),
-      groupBy: (option) => option.type,
-      isOptionEqualToValue: (a, b) => a.id === b.id,
-      sx: { width: 240 },
-      renderInput: (params) => h(mui.TextField, { ...params, label: t("netPathTo"), slotProps: { inputLabel: { shrink: true } } }),
-    }),
-    pathTo && h(mui.Typography, { variant: "body2", color: found ? "text.secondary" : "error" },
-      found ? t("netPathSteps", { n: found.length - 1 }) : t("netNoPath")));
+    options.length > 0
+      ? h(mui.Autocomplete, {
+          size: "small",
+          options,
+          value: options.find((option) => option.id === pathTo) || null,
+          onChange: (_event, option) => onPathTo(option?.id || null),
+          isOptionEqualToValue: (a, b) => a.id === b.id,
+          renderOption: (props, option) => h("li", { ...props, key: option.id },
+            h(mui.Box, { sx: { display: "flex", width: "100%", gap: 1 } },
+              h(mui.Box, { sx: { flex: 1, minWidth: 0 } }, option.label,
+                h(mui.Typography, { component: "span", variant: "caption", color: "text.secondary", sx: { ml: 0.75 } }, option.type)),
+              h(mui.Typography, { variant: "caption", color: "text.secondary" }, t("netSteps", { n: option.steps })))),
+          sx: { width: 320, maxWidth: "100%" },
+          renderInput: (params) => h(mui.TextField, { ...params, label: t("netPathTo"), slotProps: { inputLabel: { shrink: true } } }),
+        })
+      : h(mui.Typography, { variant: "caption", color: "text.secondary" }, t("netAlone")),
+    // The path, one card a line: names of flows hold arrows of their own.
+    found && h(mui.Box, { component: "ol", sx: { m: 0, pl: 2.5, typography: "caption", lineHeight: 1.6, maxHeight: 220, overflow: "auto" } },
+      found.map((id) => h("li", { key: id }, names.get(id)))));
+}
+
+/** Over the Sankey once a node was clicked: back, forward, the whole view and the card. */
+function SankeyTrail({ pick, back, forward, onBack, onForward, onWhole, onOpen, t }) {
+  return h(Overlay, { testId: "panorama-sankey-trail" },
+    h(mui.Box, { sx: { display: "flex", alignItems: "center", gap: 0.5, flexWrap: "wrap" } },
+      h(mui.Tooltip, { title: t("back") }, h("span", null,
+        h(mui.IconButton, { size: "small", disabled: !back, onClick: onBack, "aria-label": t("back") }, h(MaterialSymbol, { icon: "arrow_back", size: 18 })))),
+      h(mui.Tooltip, { title: t("forward") }, h("span", null,
+        h(mui.IconButton, { size: "small", disabled: !forward, onClick: onForward, "aria-label": t("forward") }, h(MaterialSymbol, { icon: "arrow_forward", size: 18 })))),
+      h(mui.Typography, { variant: "subtitle2", noWrap: true, sx: { maxWidth: 220, mx: 0.5 } }, pick ? pick.name : t("wholeView")),
+      pick?.id && h(mui.Button, { size: "small", startIcon: h(MaterialSymbol, { icon: "open_in_new", size: 18 }), onClick: onOpen }, t("openCard")),
+      pick && h(mui.Button, { size: "small", startIcon: h(MaterialSymbol, { icon: "zoom_out_map", size: 18 }), onClick: onWhole }, t("wholeView"))));
 }
 
 /** Under the network: the groups found (a click keeps one), or the types. */
@@ -426,6 +479,18 @@ function Report({ tools, types }) {
 
   // ── What the pickers offer ─────────────────────────────────────────────
   const { data, error, reload } = useMapData(cardType, config.arrange);
+  // The side panel leaves the page in use, so Escape closes it as before.
+  React.useEffect(() => {
+    if (!openCard) return undefined;
+    const onKey = (event) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (event.target.closest?.("input, textarea, [contenteditable=true], [role=dialog], [role=listbox], [role=menu]")) return;
+      setOpenCard(null);
+      reload();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [openCard, reload]);
 
   const contextOf = React.useCallback((entry, tagGroups) => ({
     schema: entry?.fields_schema || [],
@@ -563,6 +628,11 @@ function Report({ tools, types }) {
 
   // ── The chain of links ─────────────────────────────────────────────────
   const steps = React.useMemo(() => chainSteps(links, chain, cardType), [links, chain, cardType]);
+  // To the end of the chain: the same levels again, until nothing new is reached.
+  const walkSteps = React.useMemo(
+    () => (config.chainRepeat ? chainSteps(links, chain, cardType, { repeat: true }) : steps),
+    [config.chainRepeat, links, chain, cardType, steps],
+  );
   const linkData = React.useMemo(() => {
     const isThere = (lifecycle) => !tools || tools.isVisibleAtDate(lifecycle || {}, date, { persistRetired: false, previewPlanned: false });
     const lists = [{ type: cardType, items: alive.items }];
@@ -577,6 +647,33 @@ function Report({ tools, types }) {
     }
     return linkIndex(lists);
   }, [alive, chainData, cardType, tools, date]);
+  // The type the flows go through ("Linked by"), and what it is linked to
+  // besides the cards: the data objects a flow carries, for instance.
+  const carrier = links.startsWith("via:") ? links.slice(4) : null;
+  const carried = React.useMemo(() => {
+    if (!carrier) return [];
+    const found = new Map();
+    for (const [id, node] of linkData.nodes) {
+      if (node.type !== carrier) continue;
+      for (const other of linkData.links.get(id) || []) {
+        const known = linkData.nodes.get(other);
+        if (!known || known.type === carrier || known.type === cardType) continue;
+        if (!found.has(other)) found.set(other, { id: other, name: known.name, type: known.type, n: 0 });
+        found.get(other).n += 1;
+      }
+    }
+    return [...found.values()];
+  }, [carrier, linkData, cardType]);
+  const through = React.useMemo(
+    () => new Set((config.through || []).filter((id) => carried.some((one) => one.id === id))),
+    [config.through, carried],
+  );
+  // The chord joins cards, whatever the way: the direction is for the Sankey.
+  const way = !sankeyOn ? BOTH : [DOWN, UP, BOTH].includes(config.flowWay) ? config.flowWay : DOWN;
+  const walking = React.useMemo(
+    () => ({ way, through: through.size ? through : null, carrier, repeat: config.chainRepeat }),
+    [way, through, carrier, config.chainRepeat],
+  );
 
   // ── Tree, colours, geometry ────────────────────────────────────────────
   const items = React.useMemo(
@@ -618,12 +715,12 @@ function Report({ tools, types }) {
   // What is selected in the chord, sunburst and Sankey views; `centered` keeps
   // only it and its links, up to `level` links away.
   const [pick, setPick] = React.useState(null);
-  React.useEffect(() => setPick(null), [cardType, arrange]);
+  React.useEffect(() => setPick(null), [cardType, arrange, config.layout]);
   // The chord centres on a card and the cards it is linked to.
   const focus = pick?.centered ? { id: pick.isCard ? pick.id : null, node: pick.node, level: 1 } : null;
   const pairs = React.useMemo(
-    () => (steps.length > 1 ? (cards) => chainPairs(cards, steps, linkData) : null),
-    [steps, linkData],
+    () => (walkSteps.length > 1 || through.size ? (cards) => chainPairs(cards, walkSteps, linkData, walking) : null),
+    [walkSteps, linkData, walking, way, through],
   );
   const drawChord = React.useCallback((colors) => layoutChord(roots, {
     links, pairs, cardType, look, colors, groupColor: (root) => root.color, focus,
@@ -640,40 +737,50 @@ function Report({ tools, types }) {
     () => (sunburstOn ? drawBurst(isDark ? { paper, ink: "#e5e7eb", dark: true } : LIGHT) : null),
     [sunburstOn, drawBurst, isDark, paper],
   );
+  const typeLabelOf = (key) => {
+    const entry = visibleTypes.find((one) => one.key === key);
+    return entry ? typeLabel(entry, locale) : key;
+  };
   const typeColor = React.useCallback(
     (key) => visibleTypes.find((entry) => entry.key === key)?.color || type?.color,
     [visibleTypes, type],
   );
   const wholeSankey = React.useMemo(
-    () => (sankeyOn ? buildSankeyChain(roots, { steps, index: linkData, look, typeColor }) : null),
-    [sankeyOn, roots, steps, linkData, look, typeColor],
+    () => (sankeyOn ? buildSankeyChain(roots, { steps: walkSteps, index: linkData, look, typeColor, walking }) : null),
+    [sankeyOn, roots, walkSteps, linkData, look, typeColor, walking],
   );
-  // Centred: only the paths through the node, on both sides.
-  const sankey = React.useMemo(
-    () => (focus?.node && centerSankey(wholeSankey, focus.node)) || wholeSankey,
-    [wholeSankey, focus?.node],
-  );
+  // Centred on a card or a linked element: its own chain, from it, as far
+  // as the levels go. On a block: only the paths through it.
+  const focusCard = focus?.node && !focus.node.startsWith("b:") ? focus.node.slice(focus.node.indexOf(":") + 1) : null;
+  const sankey = React.useMemo(() => {
+    if (!wholeSankey || !focus?.node) return wholeSankey;
+    if (focusCard && linkData.nodes.has(focusCard)) {
+      const own = buildSankeyChain(roots, { steps: walkSteps, index: linkData, look, typeColor, walking, from: focusCard });
+      return { ...own, focus: { node: `c:${focusCard}` } };
+    }
+    return centerSankey(wholeSankey, focus.node) || wholeSankey;
+  }, [wholeSankey, focus?.node, focusCard, roots, walkSteps, linkData, look, typeColor, walking]);
   // What each level reached, for the types the next one can offer.
   const reached = React.useMemo(() => {
     if (!(chordOn || sankeyOn) || !steps.length) return [];
     const start = items.map((item) => item.id);
-    return walkChain(start, steps, linkData);
-  }, [chordOn, sankeyOn, steps, linkData, items]);
+    return walkChain(start, steps, linkData, { ...walking, repeat: false });
+  }, [chordOn, sankeyOn, steps, linkData, items, walking]);
   const typeOption = (key) => {
     const entry = visibleTypes.find((one) => one.key === key);
     return entry && { value: key, label: typeLabel(entry, locale), icon: entry.icon, color: entry.color };
   };
   // The types linked to each level, for the level after it.
   const chainOptions = chain.map((types, at) => {
-    const offered = (reached.length > at ? nextTypes(reached.slice(0, at + 1), linkData) : [])
+    const offered = (reached.length > at ? nextTypes(reached.slice(0, at + 1), linkData, way) : [])
       .map(({ type: key }) => typeOption(key)).filter(Boolean);
     for (const key of types) if (!offered.some((option) => option.value === key)) { const one = typeOption(key); if (one) offered.push(one); }
     return offered;
   });
   const canAdd = steps.length === chain.length + 1 && steps.length < MAX_LEVELS
-    && reached.length === steps.length && nextTypes(reached, linkData).some(({ type: key }) => typeOption(key));
+    && reached.length === steps.length && nextTypes(reached, linkData, way).some(({ type: key }) => typeOption(key));
   const addLevel = () => {
-    const [best] = nextTypes(reached, linkData).filter(({ type: key }) => typeOption(key));
+    const [best] = nextTypes(reached, linkData, way).filter(({ type: key }) => typeOption(key));
     if (best) update({ chain: [...chain, [best.type]] });
   };
   const sankeyChart = React.useRef(null);
@@ -684,8 +791,8 @@ function Report({ tools, types }) {
   // Rows and columns: what "Arrange by" offers, without the card's own tree.
   const gridOptions = arrangeOptions.filter((option) => option.value !== "self");
   const known = (value) => gridOptions.some((option) => option.value === value);
-  // At first: the blocks of the map as rows, and as columns the field that
-  // splits the cards in the most values, up to eight.
+  // At first: the blocks of the map as rows, and as columns the field most
+  // cards have filled in, with two to twelve values.
   const gridRows = known(config.gridRows) ? config.gridRows
     : known(arrange) ? arrange : gridOptions[0]?.value || "";
   const gridCols = React.useMemo(() => {
@@ -695,11 +802,17 @@ function Report({ tools, types }) {
       .filter((option) => option.value && option.value !== gridRows && !option.value.startsWith("rel:"))
       .map((option) => {
         const values = new Set();
-        for (const item of items) for (const value of cellValues(item, option.value, ctx)) if (value.key !== NONE) values.add(value.key);
-        return { value: option.value, n: values.size };
+        let covered = 0;
+        for (const item of items) {
+          let has = false;
+          for (const value of cellValues(item, option.value, ctx)) if (value.key !== NONE) { values.add(value.key); has = true; }
+          if (has) covered += 1;
+        }
+        return { value: option.value, n: values.size, covered };
       })
-      .filter((entry) => entry.n >= 2 && entry.n <= 8)
-      .sort((a, b) => b.n - a.n);
+      // The field that most cards have filled in, in a few values.
+      .filter((entry) => entry.n >= 2 && entry.n <= 12)
+      .sort((a, b) => b.covered - a.covered || b.n - a.n);
     return spread[0]?.value || gridOptions.find((option) => option.value && option.value !== gridRows)?.value || "";
     // The options follow the data and the card type.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -763,9 +876,37 @@ function Report({ tools, types }) {
     return new Set([...net.nodes].sort((a, b) => size(b) - size(a)).slice(0, 15).map((node) => node.id));
   }, [net, lit, bridgeScore]);
   // A new selection keeps the centring and its level, on the new card.
-  const choose = React.useCallback((next) => setPick((old) => (next
-    ? { ...next, centered: next.center || (!!old?.centered && next.isCard) }
-    : old?.centered ? old : null)), []);
+  // In the chord, the sunburst, the grid and the network a click opens the
+  // card on the side, the page still in use, and keeps it marked.
+  const chooseOpen = React.useCallback((next) => {
+    setPick(next ? { ...next, centered: false } : null);
+    if (next?.id) setOpenCard(next.id);
+  }, []);
+  // The Sankey keeps the way it went, for back and forward.
+  const [trail, setTrail] = React.useState({ list: [], at: -1 });
+  React.useEffect(() => setTrail({ list: [], at: -1 }), [cardType, arrange, config.layout]);
+  const chooseSankey = React.useCallback((next) => {
+    if (!next) return;
+    const entry = { ...next, centered: true };
+    setPick(entry);
+    setTrail((old) => {
+      const list = [...old.list.slice(0, old.at + 1), entry];
+      return { list, at: list.length - 1 };
+    });
+  }, []);
+  const wholeAgain = () => {
+    setPick(null);
+    setTrail((old) => {
+      const list = [...old.list.slice(0, old.at + 1), null];
+      return { list, at: list.length - 1 };
+    });
+  };
+  const goTrail = (step) => {
+    const at = trail.at + step;
+    if (at < -1 || at >= trail.list.length) return;
+    setTrail({ ...trail, at });
+    setPick(at < 0 ? null : trail.list[at]);
+  };
   const onSize = React.useCallback((size) => {
     // Small changes (a scrollbar, a chip row) keep the current arrangement.
     setAspect((old) => {
@@ -1063,7 +1204,33 @@ function Report({ tools, types }) {
     })) : []),
     linkViews && canAdd && h(mui.Tooltip, { title: t("addLevel") },
       h(mui.IconButton, { size: "small", "aria-label": t("addLevel"), onClick: addLevel, "data-testid": "panorama-add-level" },
-        h(MaterialSymbol, { icon: "add_link", size: 20 })))),
+        h(MaterialSymbol, { icon: "add_link", size: 20 }))),
+    linkViews && h(mui.Tooltip, { title: t(config.chainRepeat ? "repeatOn" : "repeatOff") },
+      h(mui.ToggleButton, {
+        value: "repeat", size: "small", selected: !!config.chainRepeat, "aria-label": t("repeatOff"), "data-testid": "panorama-repeat",
+        onChange: () => update({ chainRepeat: !config.chainRepeat }),
+        sx: { py: 0.5, px: 1, gap: 0.5, textTransform: "none" },
+      }, h(MaterialSymbol, { icon: "repeat", size: 18 }), t("repeat"))),
+    sankeyOn && h(Pick, {
+      label: t("flowWay"), value: way, width: 170,
+      options: [
+        { value: DOWN, label: t("flowDown"), icon: "east" },
+        { value: UP, label: t("flowUp"), icon: "west" },
+        { value: BOTH, label: t("flowBoth"), icon: "sync_alt" },
+      ],
+      onChange: (value) => update({ flowWay: value }),
+    }),
+    linkViews && carried.length > 0 && h(mui.Autocomplete, {
+      multiple: true, size: "small", limitTags: 1, disableCloseOnSelect: true,
+      options: carried.slice().sort((a, b) => (a.type === b.type ? a.name.localeCompare(b.name) : a.type.localeCompare(b.type))),
+      groupBy: (option) => typeLabelOf(option.type),
+      getOptionLabel: (option) => option.name,
+      isOptionEqualToValue: (a, b) => a.id === b.id,
+      value: carried.filter((one) => through.has(one.id)),
+      onChange: (_event, value) => update({ through: value.map((one) => one.id) }),
+      sx: { minWidth: 220, maxWidth: 320 },
+      renderInput: (params) => h(mui.TextField, { ...params, label: t("throughLabel"), placeholder: through.size ? "" : t("throughAny"), slotProps: { inputLabel: { shrink: true } } }),
+    })),
     slider && !full && h(mui.Box, { sx: { width: "100%" } }, slider),
     h(FilterBlock, {
       label: t("filters"),
@@ -1114,45 +1281,41 @@ function Report({ tools, types }) {
         icon("fullscreen_exit", t("exitFullscreen"), leaveFull)),
       full && slider && h(mui.Box, null, slider),
       moveHint,
-      drawn && pick && h(SelectionBar, {
-        name: pick.name, t,
-        canCenter: sankeyOn || (pick.isCard && chordOn),
-        canOpen: !!pick.id,
-        wholeView: sankeyOn,
-        centered: pick.centered && (chordOn || sankeyOn),
-        extra: networkOn && net?.neighbours.has(pick.id) && h(NetworkTools, {
-          net, level: netLevel, onLevel: setNetLevel, pathTo, onPathTo: setPathTo, from: pick.id, found: netPath, t,
-        }),
-        onOpen: () => setOpenCard(pick.id),
-        onCenter: () => setPick((old) => ({ ...old, centered: !old.centered, node: old.node || (old.isCard ? `c:${old.id}` : old.node) })),
-        onClear: () => setPick(null),
-      }),
       moves.busy && h(mui.LinearProgress, { sx: { position: "fixed", top: 0, left: 0, right: 0, zIndex: "tooltip" } }),
       h(mui.Box, {
         sx: { position: "relative", ...(full ? { flex: 1, minHeight: 0, display: "flex", flexDirection: "column" } : {}) },
       },
+        sankeyOn && trail.list.length > 0 && h(SankeyTrail, {
+          pick, t, back: trail.at >= 0, forward: trail.at < trail.list.length - 1,
+          onBack: () => goTrail(-1), onForward: () => goTrail(1), onWhole: wholeAgain,
+          onOpen: () => pick?.id && setOpenCard(pick.id),
+        }),
+        networkOn && net && h(NetworkTools, {
+          net, pick: pick && net.neighbours.has(pick.id) ? pick : null, level: netLevel, onLevel: setNetLevel,
+          pathTo, onPathTo: setPathTo, found: netPath, onClear: () => setPick(null), t,
+        }),
         gridOn && grid
           ? h(GridView, {
-              grid, count: config.gridCount, look: (card) => ({ color: look(card).color || type?.color }), selected: pick?.id, onSelect: choose, onOpen: setOpenCard, inPage: !full, t,
+              grid, count: config.gridCount, look: (card) => ({ color: look(card).color || type?.color }), selected: pick?.id, onSelect: chooseOpen, onOpen: setOpenCard, inPage: !full, t,
             })
           : networkOn && net
           ? h(NetworkView, {
               key: full ? "full" : "page", net, inPage: !full, t, colorOf: colorOfNode, sizeOf: sizeOfNode, lit, path: netPath,
-              selected: pick?.id, labels: netLabels, onSelect: choose, onOpen: setOpenCard,
+              selected: pick?.id, labels: netLabels, onSelect: chooseOpen, onOpen: setOpenCard,
             })
           : (gridOn || networkOn)
           ? h(mui.LinearProgress, null)
           : sunburstOn
-          ? h(SunburstView, { key: full ? "full" : "page", burst, inPage: !full, t, selected: pick?.id, onSelect: choose, onOpen: setOpenCard, onPath: setBurstPath })
+          ? h(SunburstView, { key: full ? "full" : "page", burst, inPage: !full, t, selected: pick?.id, onSelect: chooseOpen, onOpen: setOpenCard, onPath: setBurstPath })
           : sankeyOn
           ? h(SankeyView, {
               key: full ? "full" : "page", sankey, inPage: !full, t, onOpen: setOpenCard,
-              selected: pick ? pick.node || `c:${pick.id}` : null, onSelect: choose,
+              selected: pick ? pick.node || `c:${pick.id}` : null, onSelect: chooseSankey, barGap: trail.list.length > 0,
               onChart: (chart) => { sankeyChart.current = chart; },
             })
           : chordOn
           ? h(ChordView, {
-              key: full ? "full" : "page", chord, inPage: !full, t, onOpen: setOpenCard, selected: pick?.id, onSelect: choose,
+              key: full ? "full" : "page", chord, inPage: !full, t, onOpen: setOpenCard, selected: pick?.id, onSelect: chooseOpen,
               groupsLegend: chord.groups,
             })
           : full || config.fitScreen
@@ -1225,6 +1388,8 @@ function Report({ tools, types }) {
     h(CardDetailSidePanel, {
       cardId: openCard,
       open: !!openCard,
+      // The page beside it stays in use: another click shows another card.
+      nonModal: true,
       onClose: () => {
         setOpenCard(null);
         reload();

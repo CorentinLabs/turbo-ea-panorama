@@ -135,7 +135,7 @@ export function shortestPath(neighbours, a, b) {
  * Positions: the groups around a spiral, each card near its group, then a
  * force layout (linked cards attract, all repel). Deterministic.
  */
-export function placeNodes(n, edges, group, { iterations = 220 } = {}) {
+export function placeNodes(n, edges, group, { iterations = n > 3000 ? 100 : n > 1000 ? 150 : 220 } = {}) {
   const x = new Float64Array(n);
   const y = new Float64Array(n);
   if (!n) return { x, y };
@@ -165,23 +165,38 @@ export function placeNodes(n, edges, group, { iterations = 220 } = {}) {
   for (let step = 0; step < iterations; step += 1) {
     dx.fill(0);
     dy.fill(0);
+    // Far away cards do not push: quicker, and the groups stay apart. Each
+    // card only meets those of its own square of the grid and the next ones.
+    const reach = 3 * k;
+    const cells = new Map();
     for (let i = 0; i < n; i += 1) {
-      for (let j = i + 1; j < n; j += 1) {
-        let ex = x[i] - x[j];
-        let ey = y[i] - y[j];
-        let d2 = ex * ex + ey * ey;
-        if (d2 < 0.01) {
-          ex = 0.1 * ((i % 7) - 3);
-          ey = 0.1 * ((j % 5) - 2);
-          d2 = 0.01;
+      const key = Math.floor(x[i] / reach) * 65536 + Math.floor(y[i] / reach);
+      if (!cells.has(key)) cells.set(key, []);
+      cells.get(key).push(i);
+    }
+    for (let i = 0; i < n; i += 1) {
+      const cx = Math.floor(x[i] / reach);
+      const cy = Math.floor(y[i] / reach);
+      for (let ox = -1; ox <= 1; ox += 1) {
+        for (let oy = -1; oy <= 1; oy += 1) {
+          for (const j of cells.get((cx + ox) * 65536 + cy + oy) || []) {
+            if (j <= i) continue;
+            let ex = x[i] - x[j];
+            let ey = y[i] - y[j];
+            let d2 = ex * ex + ey * ey;
+            if (d2 < 0.01) {
+              ex = 0.1 * ((i % 7) - 3);
+              ey = 0.1 * ((j % 5) - 2);
+              d2 = 0.01;
+            }
+            if (d2 > reach * reach) continue;
+            const f = (k * k) / d2;
+            dx[i] += ex * f;
+            dy[i] += ey * f;
+            dx[j] -= ex * f;
+            dy[j] -= ey * f;
+          }
         }
-        // Far away cards do not push: quicker, and the groups stay apart.
-        if (d2 > 9 * k * k) continue;
-        const f = (k * k) / d2;
-        dx[i] += ex * f;
-        dy[i] += ey * f;
-        dx[j] -= ex * f;
-        dy[j] -= ey * f;
       }
     }
     for (const [a, b] of edges) {

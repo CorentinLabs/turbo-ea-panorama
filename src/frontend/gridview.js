@@ -1,6 +1,6 @@
 // The cross grid on screen: a table whose cells hold the cards. A click on a
-// card selects it and marks all its places; a double click opens it. A click
-// on a row or column title keeps only that row or column.
+// card opens it and marks all its places. A click on a row or column title
+// keeps only that row or column. The empty parts drag the grid around.
 
 import { textOn } from "./layout.js";
 
@@ -27,8 +27,39 @@ function Title({ entry, active, onClick, t, vertical }) {
     active && h(MaterialSymbol, { icon: "filter_alt", size: 16 }));
 }
 
+/** Drag the empty parts of a box to scroll it, as a map is moved. */
+function useDragScroll() {
+  const ref = React.useRef(null);
+  const drag = React.useRef(null);
+  const onPointerDown = (event) => {
+    const box = ref.current;
+    if (!box || event.button !== 0 || event.pointerType === "touch") return;
+    // Cards and titles keep their own click.
+    if (event.target.closest("button, a, input, [data-card]")) return;
+    drag.current = { x: event.clientX, y: event.clientY, left: box.scrollLeft, top: box.scrollTop, moved: false };
+    box.setPointerCapture?.(event.pointerId);
+  };
+  const onPointerMove = (event) => {
+    const box = ref.current;
+    const at = drag.current;
+    if (!box || !at) return;
+    const dx = event.clientX - at.x;
+    const dy = event.clientY - at.y;
+    if (!at.moved && Math.abs(dx) + Math.abs(dy) < 4) return;
+    at.moved = true;
+    box.scrollLeft = at.left - dx;
+    box.scrollTop = at.top - dy;
+  };
+  const onPointerUp = (event) => {
+    if (drag.current?.moved) event.preventDefault();
+    drag.current = null;
+  };
+  return { ref, onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp };
+}
+
 export function GridView({ grid, count, look, selected, onSelect, onOpen, inPage, t }) {
   const [only, setOnly] = React.useState(null);
+  const dragging = useDragScroll();
   // Other rows or columns: what was kept may no longer exist.
   React.useEffect(() => setOnly(null), [grid]);
   const { palette } = mui.useTheme();
@@ -69,9 +100,8 @@ export function GridView({ grid, count, look, selected, onSelect, onOpen, inPage
           "data-card": card.id,
           onClick: (event) => {
             event.stopPropagation();
-            onSelect(isIt ? null : { id: card.id, name: card.name, isCard: true });
+            onSelect({ id: card.id, name: card.name, isCard: true });
           },
-          onDoubleClick: () => onOpen(card.id),
           title: card.name,
           sx: {
             px: 0.75, py: 0.25, borderRadius: 1, typography: "caption", lineHeight: 1.4, maxWidth: 200,
@@ -86,8 +116,9 @@ export function GridView({ grid, count, look, selected, onSelect, onOpen, inPage
 
   return h(mui.Box, {
     "data-testid": "panorama-grid",
-    onClick: () => selected && onSelect(null),
+    ...dragging,
     sx: {
+      cursor: "grab", "& [data-card], & button": { cursor: "pointer" }, "&:active": { cursor: "grabbing" }, userSelect: "none",
       overflow: "auto", maxHeight: inPage ? "75vh" : "100%", flex: inPage ? undefined : 1, minHeight: 0,
       border: 1, borderColor: "divider", borderRadius: 1, bgcolor: "background.paper",
       "& table": { borderCollapse: "separate", borderSpacing: 0, minWidth: "100%" },

@@ -303,7 +303,46 @@ test("chain: each level follows the types chosen, never straight back", () => {
   const levels = chain.walkChain(["a"], steps, index);
   assert.deepEqual(levels.map((level) => [...level.keys()].sort()), [["i1"], ["d"], ["i2"]]);
   assert.deepEqual(chain.nextTypes(chain.walkChain(["a"], steps.slice(0, 1), index), index), [{ type: "DataObject", count: 1 }]);
-  assert.equal(chain.chainSteps("direct", Array.from({ length: 12 }, () => ["X"]), "Application").length, chain.MAX_LEVELS);
+  assert.equal(chain.chainSteps("direct", Array.from({ length: 40 }, () => ["X"]), "Application").length, chain.MAX_LEVELS);
+});
+
+// A → f1 → B → f2 → C → f3 → A: flows with a direction, a loop at the end,
+// f2 carrying the data object "d".
+function flowLists() {
+  const rel = (id, type, way, direction = "incoming") => ({ related_id: id, related_name: id.toUpperCase(), related_type: type, direction, attributes: way ? { flowDirection: way } : {} });
+  return [
+    { type: "Application", items: ["A", "B", "C"].map((id) => ({ id, name: id, relations: [] })) },
+    { type: "Interface", items: [
+      { id: "f1", name: "f1", relations: [rel("A", "Application", "forward"), rel("B", "Application", "reverse")] },
+      { id: "f2", name: "f2", relations: [rel("B", "Application", "forward"), rel("C", "Application", "reverse"), rel("d", "DataObject", null, "outgoing")] },
+      { id: "f3", name: "f3", relations: [rel("C", "Application", "forward"), rel("A", "Application", "reverse")] },
+    ] },
+  ];
+}
+
+test("chain: the flows' direction, to the end of the chain, a loop stops it", () => {
+  const index = chain.linkIndex(flowLists());
+  const steps = chain.chainSteps("via:Interface", [["Application"]], "Application", { repeat: true });
+  assert.equal(steps.length, chain.MAX_LEVELS);
+  const ids = (levels) => levels.map((level) => [...level.keys()].sort());
+  assert.deepEqual(ids(chain.walkChain(["A"], steps, index, { way: chain.DOWN })), [["f1"], ["B"], ["f2"], ["C"], ["f3"]]);
+  assert.deepEqual(ids(chain.walkChain(["A"], steps, index, { way: chain.UP })), [["f3"], ["C"], ["f2"], ["B"], ["f1"]]);
+  // Both ways, each element once, at the first level it is reached.
+  assert.deepEqual(ids(chain.walkChain(["A"], steps, index)), [["f1", "f3"], ["B", "C"], ["f2"]]);
+  // Only the flows that carry "d".
+  const carried = { way: chain.DOWN, through: new Set(["d"]), carrier: "Interface" };
+  assert.deepEqual(ids(chain.walkChain(["B"], steps, index, carried)), [["f2"], ["C"]]);
+  assert.deepEqual(ids(chain.walkChain(["A"], steps, index, carried)), []);
+});
+
+test("sankey: centred on a card, its own chain from it", () => {
+  const index = chain.linkIndex(flowLists());
+  const roots = [{ key: "x", label: "X", color: "#333", children: [], cards: flowLists()[0].items }];
+  const steps = chain.chainSteps("via:Interface", [["Application"]], "Application", { repeat: true });
+  const onA = chain.buildSankeyChain(roots, { steps, index, walking: { way: chain.DOWN }, from: "A" });
+  assert.deepEqual(onA.nodes.map((n) => n.name), ["b:x", "c:A", "l1:f1", "l2:B", "l3:f2", "l4:C", "l5:f3"]);
+  const onF2 = chain.buildSankeyChain(roots, { steps: chain.chainSteps("direct", [], "Interface", { repeat: true }).map(() => ["Application", "Interface"]), index, walking: { way: chain.DOWN }, from: "f2" });
+  assert.equal(onF2.nodes[0].name, "c:f2");
 });
 
 test("chain: the chord joins the cards that reach the same element at the last level", () => {
