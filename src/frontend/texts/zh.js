@@ -270,6 +270,10 @@ export default {
   moveCards: "移动卡片",
   // Drag a card to its new block, or click it to see the card and choose its block. The change is saved on the card.
   moveHint: "将卡片拖到新的区块，或点击卡片以查看卡片并选择其区块。更改会保存到卡片中。",
+  // Drag a card to another cell: its value for the rows or the columns changes on the card. A click still opens it.
+  moveHintGrid: "将卡片拖到另一个单元格：卡片在行或列上的值会随之更改。单击仍会打开卡片。",
+  // This card cannot be moved that way: one of the two axes cannot be changed, or you may not change it.
+  gridMoveNo: "无法这样移动此卡片：两个轴之一不可更改，或您无权更改。",
   // Move “{card}”
   moveCard: "移动“{card}”",
   // New block

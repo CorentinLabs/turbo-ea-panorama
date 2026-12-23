@@ -134,6 +134,8 @@ export default {
   placeClear: "Automatisk layout",
   moveCards: "Flyt kort",
   moveHint: "Træk et kort til dets nye blok, eller klik på det for at se kortet og vælge dets blok. Ændringen gemmes på kortet.",
+  moveHintGrid: "Træk et kort til en anden celle: dets værdi for rækkerne eller kolonnerne ændres på kortet. Et klik åbner det stadig.",
+  gridMoveNo: "Kortet kan ikke flyttes sådan: en af de to akser kan ikke ændres, eller du må ikke ændre den.",
   moveCard: "Flyt »{card}«",
   moveTo: "Ny blok",
   moveLink: "Relation",

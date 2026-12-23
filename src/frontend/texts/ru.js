@@ -270,6 +270,10 @@ export default {
   moveCards: "Переместить карточки",
   // Drag a card to its new block, or click it to see the card and choose its block. The change is saved on the card.
   moveHint: "Перетащите карточку в новый блок или нажмите на неё, чтобы открыть карточку и выбрать её блок. Изменение сохраняется в карточке.",
+  // Drag a card to another cell: its value for the rows or the columns changes on the card. A click still opens it.
+  moveHintGrid: "Перетащите карточку в другую ячейку: её значение для строк или столбцов изменится в карточке. Щелчок по-прежнему её открывает.",
+  // This card cannot be moved that way: one of the two axes cannot be changed, or you may not change it.
+  gridMoveNo: "Эту карточку нельзя так переместить: одну из двух осей нельзя изменить, или у вас нет права её менять.",
   // Move “{card}”
   moveCard: "Переместить «{card}»",
   // New block

@@ -134,6 +134,8 @@ export default {
   placeClear: "Disposición automática",
   moveCards: "Mover fichas",
   moveHint: "Arrastre una ficha a su nuevo bloque o haga clic en ella para ver la ficha y elegir su bloque. El cambio se guarda en la ficha.",
+  moveHintGrid: "Arrastre una ficha a otra celda: su valor para las filas o las columnas cambia en la ficha. Un clic sigue abriéndola.",
+  gridMoveNo: "Esta ficha no se puede mover así: uno de los dos ejes no se puede cambiar, o no tiene permiso para cambiarlo.",
   moveCard: "Mover «{card}»",
   moveTo: "Nuevo bloque",
   moveLink: "Relación",

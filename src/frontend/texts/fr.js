@@ -134,6 +134,8 @@ export default {
   placeClear: "Disposition automatique",
   moveCards: "Déplacer des fiches",
   moveHint: "Faites glisser une fiche vers son nouveau bloc, ou cliquez dessus pour voir la fiche et choisir son bloc. Le changement est enregistré sur la fiche.",
+  moveHintGrid: "Glissez une fiche dans une autre case : sa valeur pour les lignes ou les colonnes change sur la fiche. Un clic l'ouvre toujours.",
+  gridMoveNo: "Cette fiche ne peut pas être déplacée ainsi : l'un des deux axes ne peut pas être changé, ou vous n'avez pas le droit de le changer.",
   moveCard: "Déplacer « {card} »",
   moveTo: "Nouveau bloc",
   moveLink: "Lien",

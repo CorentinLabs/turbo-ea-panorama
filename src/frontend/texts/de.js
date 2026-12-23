@@ -134,6 +134,8 @@ export default {
   placeClear: "Automatische Anordnung",
   moveCards: "Karten verschieben",
   moveHint: "Ziehen Sie eine Karte in ihren neuen Block oder klicken Sie darauf, um die Karte zu sehen und ihren Block zu wählen. Die Änderung wird auf der Karte gespeichert.",
+  moveHintGrid: "Ziehen Sie eine Karte in eine andere Zelle: Ihr Wert für die Zeilen oder Spalten ändert sich auf der Karte. Ein Klick öffnet sie weiterhin.",
+  gridMoveNo: "Diese Karte kann so nicht verschoben werden: Eine der beiden Achsen ist nicht änderbar, oder Sie dürfen sie nicht ändern.",
   moveCard: "„{card}“ verschieben",
   moveTo: "Neuer Block",
   moveLink: "Beziehung",

@@ -270,6 +270,10 @@ export default {
   moveCards: "نقل البطاقات",
   // Drag a card to its new block, or click it to see the card and choose its block. The change is saved on the card.
   moveHint: "اسحب بطاقة إلى كتلتها الجديدة، أو انقر عليها لعرض البطاقة واختيار كتلتها. يُحفظ التغيير في البطاقة.",
+  // Drag a card to another cell: its value for the rows or the columns changes on the card. A click still opens it.
+  moveHintGrid: "اسحب بطاقة إلى خلية أخرى: تتغير قيمتها للصفوف أو الأعمدة على البطاقة. وما زالت النقرة تفتحها.",
+  // This card cannot be moved that way: one of the two axes cannot be changed, or you may not change it.
+  gridMoveNo: "لا يمكن نقل هذه البطاقة بهذه الطريقة: أحد المحورين غير قابل للتغيير، أو لا يحق لك تغييره.",
   // Move “{card}”
   moveCard: "نقل «{card}»",
   // New block

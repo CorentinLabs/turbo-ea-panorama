@@ -134,6 +134,8 @@ export default {
   placeClear: "Disposizione automatica",
   moveCards: "Sposta schede",
   moveHint: "Trascina una scheda nel nuovo blocco oppure fai clic su di essa per vedere la scheda e scegliere il blocco. La modifica viene salvata nella scheda.",
+  moveHintGrid: "Trascina una scheda in un'altra cella: il suo valore per le righe o le colonne cambia sulla scheda. Un clic la apre comunque.",
+  gridMoveNo: "Questa scheda non può essere spostata così: uno dei due assi non è modificabile, o non hai il permesso di modificarlo.",
   moveCard: "Sposta «{card}»",
   moveTo: "Nuovo blocco",
   moveLink: "Relazione",

@@ -67,7 +67,9 @@ time travel are shared by every view; the settings of the view shown come after 
 - **Cross grid**: the cards in the cells of two dimensions (related cards, fields, subtype or tags).
   "Not set" is shown too, and can be hidden. Swap rows and columns, show the cards or their number,
   click a row or column title to keep only it, drag the empty parts to move around. A card clicked
-  is marked in all its cells. Exported as CSV.
+  is marked in all its cells. Exported as CSV. With the hand in the title bar, drag a card to another
+  cell: its link (related cards) or its value (subtype, single-choice or yes/no field) changes on the
+  card, with undo, as described under **Move cards**.
 - **Table** (beside the chart icon): the same content as rows.
 
 In the chord, sunburst, network and grid a click opens the card on the side, and the page stays in use:

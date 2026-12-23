@@ -57,8 +57,17 @@ function useDragScroll() {
   return { ref, onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp };
 }
 
-export function GridView({ grid, count, look, selected, onSelect, onOpen, inPage, t }) {
+export function GridView({ grid, count, look, selected, onSelect, onOpen, inPage, moving, axes = [], onMove, t }) {
   const [only, setOnly] = React.useState(null);
+  // While cards are moved: the card dragged, from which cell, and the cell under it.
+  const [dragged, setDragged] = React.useState(null);
+  const [over, setOver] = React.useState(null);
+  const accepts = (to) => {
+    if (!dragged || to === dragged.from) return false;
+    const [r1, c1] = dragged.from.split("|");
+    const [r2, c2] = to.split("|");
+    return (r1 === r2 || axes[0]) && (c1 === c2 || axes[1]);
+  };
   const dragging = useDragScroll();
   // Other rows or columns: what was kept may no longer exist.
   React.useEffect(() => setOnly(null), [grid]);
@@ -75,6 +84,23 @@ export function GridView({ grid, count, look, selected, onSelect, onOpen, inPage
     const key = `${row.key}|${col.key}`;
     const list = grid.cells.get(key) || [];
     const marked = mine?.has(key);
+    const drop = moving && !count ? {
+      onDragOver: (event) => {
+        if (!accepts(key)) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+        if (over !== key) setOver(key);
+      },
+      onDragLeave: () => setOver((old) => (old === key ? null : old)),
+      onDrop: (event) => {
+        event.preventDefault();
+        const card = dragged?.card;
+        const from = dragged?.from;
+        setDragged(null);
+        setOver(null);
+        if (card && accepts(key)) onMove(card, from, key, `${row.label} · ${col.label}`);
+      },
+    } : {};
     if (count) {
       const share = list.length / (grid.max || 1);
       return h("td", { key: col.key, "data-cell": key },
@@ -86,11 +112,14 @@ export function GridView({ grid, count, look, selected, onSelect, onOpen, inPage
           },
         }, list.length));
     }
-    return h("td", { key: col.key, "data-cell": key },
+    const target = over === key;
+    return h("td", { key: col.key, "data-cell": key, ...drop },
       h(mui.Box, {
         sx: {
           display: "flex", flexWrap: "wrap", gap: 0.5, p: 0.5, maxHeight: 220, overflow: "auto", borderRadius: 1,
-          outline: marked ? `2px solid ${palette.primary.main}` : "none",
+          minHeight: moving ? 32 : undefined,
+          outline: target ? `2px dashed ${palette.primary.main}` : marked ? `2px solid ${palette.primary.main}` : "none",
+          bgcolor: target ? "action.hover" : undefined,
         },
       }, list.map((card) => {
         const color = look(card).color || palette.grey[500];
@@ -98,6 +127,16 @@ export function GridView({ grid, count, look, selected, onSelect, onOpen, inPage
         return h(mui.ButtonBase, {
           key: card.id,
           "data-card": card.id,
+          draggable: !!moving,
+          onDragStart: moving ? (event) => {
+            event.dataTransfer.effectAllowed = "move";
+            event.dataTransfer.setData("text/plain", card.name);
+            setDragged({ card, from: key });
+          } : undefined,
+          onDragEnd: () => {
+            setDragged(null);
+            setOver(null);
+          },
           onClick: (event) => {
             event.stopPropagation();
             onSelect({ id: card.id, name: card.name, isCard: true });
@@ -105,6 +144,7 @@ export function GridView({ grid, count, look, selected, onSelect, onOpen, inPage
           title: card.name,
           sx: {
             px: 0.75, py: 0.25, borderRadius: 1, typography: "caption", lineHeight: 1.4, maxWidth: 200,
+            cursor: moving ? "grab" : "pointer",
             overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: "block",
             bgcolor: color, color: textOn(color),
             opacity: selected && !isIt ? 0.45 : 1,
@@ -118,7 +158,7 @@ export function GridView({ grid, count, look, selected, onSelect, onOpen, inPage
     "data-testid": "panorama-grid",
     ...dragging,
     sx: {
-      cursor: "grab", "& [data-card], & button": { cursor: "pointer" }, "&:active": { cursor: "grabbing" }, userSelect: "none",
+      cursor: "grab", "& th button": { cursor: "pointer" }, "&:active": { cursor: "grabbing" }, userSelect: "none",
       overflow: "auto", maxHeight: inPage ? "75vh" : "100%", flex: inPage ? undefined : 1, minHeight: 0,
       border: 1, borderColor: "divider", borderRadius: 1, bgcolor: "background.paper",
       "& table": { borderCollapse: "separate", borderSpacing: 0, minWidth: "100%" },

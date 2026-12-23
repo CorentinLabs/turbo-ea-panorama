@@ -29,6 +29,7 @@ const PANEL_LAYER = 1350;
 function useCardPanel() {
   const [paper, setPaper] = React.useState(null);
   React.useEffect(() => {
+    // Only a modal panel holds the focus; beside a panel that does not, the page is enough.
     const find = () => setPaper(document.querySelector(".MuiDrawer-modal .MuiDrawer-paper"));
     find();
     const timer = window.setInterval(find, 250);
@@ -41,7 +42,7 @@ function useCardPanel() {
  * Everything the report needs to move cards. `available`: the button is shown.
  * `move(group, key)` moves at once, or opens the dialog when a choice is left.
  */
-export function useMoveCards({ on, setOn, roots, arrange, config, type, data, isAlive, reload, t, locale }) {
+export function useMoveCards({ on, setOn, roots, arrange, config, type, data, isAlive, reload, t, locale, grid = null }) {
   const can = useRights();
   const { relationTypes = [] } = useMetamodel();
   const [dialog, setDialog] = React.useState(null);
@@ -52,7 +53,15 @@ export function useMoveCards({ on, setOn, roots, arrange, config, type, data, is
   const levels = [arrange, config.then, config.third];
   const available = canMove(levels, type?.fields_schema)
     && can(kind === "rel" ? "relations.manage" : "inventory.edit");
-  const active = on && available;
+  // In the cross grid: each of the two axes, when a card can be moved along it.
+  const axes = grid ? [grid.rows, grid.cols].map((value) => {
+    const dimension = parseDimension(value);
+    const ok = !!dimension && dimension.kind !== "self" && canMove([value], type?.fields_schema)
+      && can(dimension.kind === "rel" ? "relations.manage" : "inventory.edit");
+    return { dimension, ok };
+  }) : [];
+  const gridAvailable = axes.some((axis) => axis.ok);
+  const active = on && (grid ? gridAvailable : available);
   const list = React.useMemo(() => (active ? moveTargets(roots, arrange) : []), [active, roots, arrange]);
   const targets = React.useMemo(() => (active ? new Map(list.map((entry) => [entry.key, entry])) : null), [active, list]);
 
@@ -97,6 +106,63 @@ export function useMoveCards({ on, setOn, roots, arrange, config, type, data, is
     const card = await api.get(`/cards/${group.cardId}`);
     return saveCard(api, card, kind === "self" ? { parent_id: to.cardId } : fieldMove({
       card, dimensions: levels.map(parseDimension).filter(Boolean), values: to.values, schema: type.fields_schema,
+    }));
+  };
+
+  /** One axis of the grid: from the value `from` to `to` (NONE: none). */
+  const saveAxis = async (card, dimension, from, to) => {
+    if (dimension.kind === "rel") {
+      const all = await api.get(`/relations?card_id=${card.id}`);
+      const change = relationMove({
+        relations: all.filter((relation) => isAlive(relation.lifecycle)),
+        cardId: card.id, from: from === NONE ? null : from, to: to === NONE ? null : to, parents: new Map(),
+      });
+      if (from === NONE && to !== NONE) {
+        const link = (data?.relation_types || []).find((entry) => entry.other_type_key === dimension.key);
+        if (!link) throw new Error(t("moveNothing"));
+        const isSource = link.source_type_key === type.key;
+        change.create.push({ type: link.key, source_id: isSource ? card.id : to, target_id: isSource ? to : card.id });
+      }
+      const hidden = change.remove.some((relation) => relationTypes
+        .find((entry) => entry.key === relation.type)?.attributes_schema?.some((field) => field.type === "cost"));
+      if (hidden && !can("costs.view")) throw new Error(t("moveCosts"));
+      if (!change.create.length && !change.remove.length) throw new Error(t("moveNothing"));
+      return { undo: await saveRelations(api, change) };
+    }
+    const fresh = await api.get(`/cards/${card.id}`);
+    if (dimension.kind === "subtype") return saveCard(api, fresh, { subtype: to === NONE ? null : to });
+    const patch = fieldMove({ card: fresh, dimensions: [dimension], values: [to], schema: type.fields_schema });
+    if (to === NONE) patch.attributes = { ...patch.attributes, [dimension.key]: null };
+    return saveCard(api, fresh, patch);
+  };
+
+  /** Move a card of the grid from the cell `from` ("row|column") to `to`. */
+  const gridMove = (card, from, to, label) => {
+    if (busy || from === to) return;
+    const before = from.split("|");
+    const after = to.split("|");
+    const steps = axes.map((axis, at) => ({ ...axis, from: before[at], to: after[at] })).filter((step) => step.from !== step.to);
+    if (steps.some((step) => !step.ok)) {
+      setMessage({ id: Date.now(), severity: "error", text: t("gridMoveNo") });
+      return;
+    }
+    run(async () => {
+      const undos = [];
+      let reapprove = false;
+      try {
+        for (const step of steps) {
+          const done = await saveAxis(card, step.dimension, step.from, step.to);
+          undos.unshift(done.undo);
+          reapprove = reapprove || !!done.reapprove;
+        }
+      } catch (error) {
+        for (const undo of undos) await undo().catch(() => {});
+        throw error;
+      }
+      return { undo: async () => { for (const undo of undos) await undo(); }, reapprove };
+    }, ({ undo, reapprove }) => ({
+      text: t("moved", { card: card.name, block: label }) + (reapprove ? ` ${t("moveReapprove")}` : ""),
+      undo,
     }));
   };
 
@@ -147,8 +213,10 @@ export function useMoveCards({ on, setOn, roots, arrange, config, type, data, is
   onMove.current = move;
 
   return {
-    available,
+    available: grid ? gridAvailable : available,
     active,
+    axes: axes.map((axis) => axis.ok),
+    gridMove,
     busy,
     targets,
     toggle: () => setOn(!on),

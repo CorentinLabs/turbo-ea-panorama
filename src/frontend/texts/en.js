@@ -134,6 +134,8 @@ export default {
   placeClear: "Automatic layout",
   moveCards: "Move cards",
   moveHint: "Drag a card to its new block, or click it to see the card and choose its block. The change is saved on the card.",
+  moveHintGrid: "Drag a card to another cell: its value for the rows or the columns changes on the card. A click still opens it.",
+  gridMoveNo: "This card cannot be moved that way: one of the two axes cannot be changed, or you may not change it.",
   moveCard: "Move “{card}”",
   moveTo: "New block",
   moveLink: "Link",

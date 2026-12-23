@@ -931,9 +931,10 @@ function Report({ tools, types }) {
   // ── Moving cards ───────────────────────────────────────────────────────
   const moves = useMoveCards({
     on: moving, setOn: setMoving, roots, arrange, config, type, data, reload, t, locale,
+    grid: gridOn ? { rows: gridRows, cols: gridCols } : null,
     isAlive: (lifecycle) => tools.isVisibleAtDate(lifecycle || {}, timeline.todayMs, { persistRetired: false, previewPlanned: false }),
   });
-  const moveButton = () => moves.available && !drawn && icon(h(GrabIcon), t("moveCards"), () => {
+  const moveButton = () => moves.available && (!drawn || gridOn) && icon(h(GrabIcon), t("moveCards"), () => {
     // The change is made to the cards of today, whatever date was shown.
     timeline.reset();
     setTable(false);
@@ -942,7 +943,7 @@ function Report({ tools, types }) {
   const moveHint = moves.active && !table && h(
     mui.Alert,
     { severity: "info", sx: { mb: full ? 0 : 1, py: 0 }, onClose: moves.toggle },
-    structured ? `${t("moveHint")} ${t("moveHintUnlink")}` : t("moveHint"),
+    gridOn ? t("moveHintGrid") : structured ? `${t("moveHint")} ${t("moveHintUnlink")}` : t("moveHint"),
   );
 
   // ── Actions ────────────────────────────────────────────────────────────
@@ -1077,7 +1078,7 @@ function Report({ tools, types }) {
 
   const switchView = (value) => {
     setTable(false);
-    if (!["plan", "columns"].includes(value) && moves.active) moves.toggle();
+    if (!["plan", "columns", "grid"].includes(value) && moves.active) moves.toggle();
     update({ layout: value });
   };
   const relatedOptions = relatedTypes.map((entry) => ({
@@ -1297,6 +1298,7 @@ function Report({ tools, types }) {
         gridOn && grid
           ? h(GridView, {
               grid, count: config.gridCount, look: (card) => ({ color: look(card).color || type?.color }), selected: pick?.id, onSelect: chooseOpen, onOpen: setOpenCard, inPage: !full, t,
+              moving: moves.active, axes: moves.axes, onMove: moves.gridMove,
             })
           : networkOn && net
           ? h(NetworkView, {
