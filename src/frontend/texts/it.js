@@ -18,6 +18,7 @@ export default {
   sunburstHint: "Fai clic su un blocco per ingrandirlo, su una scheda per selezionarla. Un doppio clic apre la scheda.",
   openCard: "Apri la scheda",
   centerOn: "Centra",
+  wholeView: "Vista completa",
   levelN: "Livello {n}",
   moreLevel: "Un livello di collegamenti in più",
   lessLevel: "Un livello in meno",

@@ -38,6 +38,8 @@ export default {
   openCard: "فتح البطاقة",
   // Centre on it
   centerOn: "التوسيط عليها",
+  // Whole view
+  wholeView: "العرض الكامل",
   // Level {n}
   levelN: "المستوى {n}",
   // One more level of links

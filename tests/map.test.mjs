@@ -290,3 +290,16 @@ test("sankey: centred on a card, each card once, at the first level reached", as
   assert.equal(one.more, false);
   assert.equal(new Set(one.nodes.map((n) => n.name)).size, one.nodes.length);
 });
+
+test("sankey: centred on a block or on a linked card, its own cards come first", async () => {
+  const { buildSankeyFocus } = await import(pathToFileURL(join(dir, "sankey.js")));
+  const via = (id, ...to) => card(id, { relations: to.map((related_id) => ({ related_type: "Interface", related_id, related_name: related_id })) });
+  const block = { key: "blk", label: "Block", color: "#333", children: [], cards: [via("a", "i1"), via("b", "i2")] };
+  const other = { key: "o", label: "Other", color: "#444", children: [], cards: [via("c", "i1"), via("d", "i2")] };
+  const options = { links: "via:Interface", cardType: "Application" };
+  const onBlock = buildSankeyFocus([block, other], { ...options, focus: { node: "b:blk", level: 2 } });
+  assert.deepEqual(onBlock.columns, [1, 2, 2, 2]);
+  const onLink = buildSankeyFocus([block, other], { ...options, focus: { node: "r:i1", level: 1 } });
+  assert.deepEqual(onLink.columns, [1, 2]);
+  assert.equal(onLink.more, false);
+});

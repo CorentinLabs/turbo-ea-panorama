@@ -3,6 +3,11 @@
 All notable changes to this extension are documented here, newest first, in
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [1.3.1] - 2026-12-23
+
+### Changed
+- In the Sankey view one click centres it on the node clicked, in any column: a card, a block on the left, or a linked card on the right. A block or a linked card has its own cards as the first level. A click on another node centres on it; "Whole view" goes back to everything.
+
 ## [1.3.0] - 2026-12-23
 
 ### Changed

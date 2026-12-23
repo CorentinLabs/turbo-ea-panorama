@@ -51,11 +51,11 @@ export function SankeyView({ sankey, inPage, selected, onSelect, onOpen, onChart
       label: { color: palette.text.primary, fontSize: 11, formatter: (item) => item.data.display },
       lineStyle: { color: "gradient", opacity: 0.3, curveness: 0.5 },
       data: sankey.nodes.map((node) => {
-        const chosen = node.cardId && node.cardId === selected;
+        const chosen = node.name === selected;
         return {
           ...node,
           itemStyle: { color: node.color, borderWidth: 0 },
-          label: chosen || node.name === `c:${sankey.focus?.id}` ? { fontWeight: 700 } : undefined,
+          label: chosen || node.name === sankey.focus?.node ? { fontWeight: 700 } : undefined,
         };
       }),
       links: sankey.flows,
@@ -67,7 +67,7 @@ export function SankeyView({ sankey, inPage, selected, onSelect, onOpen, onChart
     if (!chart || chart.isDisposed?.()) return undefined;
     chart.dispatchAction({ type: "downplay", seriesIndex: 0 });
     // Centred, everything shown is about the card already: nothing is dimmed.
-    const node = selected && !sankey.focus && sankey.nodes.find((entry) => entry.cardId === selected);
+    const node = selected && !sankey.focus && sankey.nodes.find((entry) => entry.name === selected);
     // After ECharts has drawn the new option.
     const timer = node && window.setTimeout(() => !chart.isDisposed?.() && chart.dispatchAction({ type: "highlight", seriesIndex: 0, name: node.name }), 50);
     return () => window.clearTimeout(timer);
@@ -77,7 +77,8 @@ export function SankeyView({ sankey, inPage, selected, onSelect, onOpen, onChart
     ref: boxRef,
     "data-testid": "panorama-sankey",
     sx: inPage
-      ? { height: Math.max(room, Math.min(tall, 4000)), overflow: "auto" }
+      // Few nodes do not need the whole screen: thick bands read badly.
+      ? { height: Math.min(4000, Math.max(Math.min(room, Math.max(...sankey.columns, 1) * 56 + 60), tall, 180)), overflow: "auto" }
       : { flex: 1, minHeight: 0, overflow: "auto", bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 1 },
   },
     !sankey.flows.length
@@ -95,8 +96,12 @@ export function SankeyView({ sankey, inPage, selected, onSelect, onOpen, onChart
                 chart.getZr().on("click", (event) => !event.target && handlers.current.onSelect(null));
               },
               onClick: (item) => {
-                if (item.dataType !== "node" || !item.data.cardId) return;
-                onSelect({ id: item.data.cardId, name: item.data.display, isCard: !!item.data.isCard || item.data.name.startsWith("c:") });
+                if (item.dataType !== "node") return;
+                // A click centres the Sankey on the node, whatever its column.
+                onSelect({
+                  id: item.data.cardId, node: item.data.name, name: item.data.display, center: true,
+                  isCard: !!item.data.isCard || item.data.name.startsWith("c:"),
+                });
               },
             }))
         : h(mui.LinearProgress, null));

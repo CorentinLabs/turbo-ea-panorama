@@ -18,6 +18,7 @@ export default {
   sunburstHint: "Cliquez sur un bloc pour zoomer, sur une fiche pour la sélectionner. Un double-clic ouvre la fiche.",
   openCard: "Ouvrir la fiche",
   centerOn: "Centrer",
+  wholeView: "Vue complète",
   levelN: "Niveau {n}",
   moreLevel: "Un niveau de liens en plus",
   lessLevel: "Un niveau en moins",

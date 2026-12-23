@@ -278,7 +278,7 @@ export function SunburstView({ burst, inPage, selected, onSelect, onOpen, onPath
  * button to open its card, and for the views of links the centring on it, one
  * level of links after another.
  */
-export function SelectionBar({ name, canCenter, centered, level, more, onOpen, onCenter, onLevel, onClear, t }) {
+export function SelectionBar({ name, canCenter, canOpen = true, wholeView, centered, level, more, onOpen, onCenter, onLevel, onClear, t }) {
   return h(mui.Paper, {
     variant: "outlined",
     "data-testid": "panorama-selection",
@@ -286,11 +286,14 @@ export function SelectionBar({ name, canCenter, centered, level, more, onOpen, o
   },
     h(MaterialSymbol, { icon: "ads_click", size: 18 }),
     h(mui.Typography, { variant: "subtitle2", noWrap: true, sx: { maxWidth: 320 } }, name),
-    h(mui.Button, { size: "small", startIcon: h(MaterialSymbol, { icon: "open_in_new", size: 18 }), onClick: onOpen }, t("openCard")),
-    canCenter && h(mui.Button, {
-      size: "small", variant: centered ? "contained" : "outlined",
-      startIcon: h(MaterialSymbol, { icon: "center_focus_strong", size: 18 }), onClick: onCenter,
-    }, t("centerOn")),
+    canOpen && h(mui.Button, { size: "small", startIcon: h(MaterialSymbol, { icon: "open_in_new", size: 18 }), onClick: onOpen }, t("openCard")),
+    // Where a click already centres, the button only leads back to the whole view.
+    canCenter && (wholeView && centered
+      ? h(mui.Button, { size: "small", variant: "outlined", startIcon: h(MaterialSymbol, { icon: "zoom_out_map", size: 18 }), onClick: onCenter }, t("wholeView"))
+      : h(mui.Button, {
+          size: "small", variant: centered ? "contained" : "outlined",
+          startIcon: h(MaterialSymbol, { icon: "center_focus_strong", size: 18 }), onClick: onCenter,
+        }, t("centerOn"))),
     centered && h(mui.Box, { sx: { display: "flex", alignItems: "center", gap: 0.25 } },
       h(mui.Tooltip, { title: t("lessLevel") }, h("span", null,
         h(mui.IconButton, { size: "small", disabled: level <= 1, onClick: () => onLevel(level - 1), "aria-label": t("lessLevel") },

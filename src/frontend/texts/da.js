@@ -18,6 +18,7 @@ export default {
   sunburstHint: "Klik på en blok for at zoome ind, på et kort for at vælge det. Et dobbeltklik åbner kortet.",
   openCard: "Åbn kortet",
   centerOn: "Centrér",
+  wholeView: "Hele visningen",
   levelN: "Niveau {n}",
   moreLevel: "Et niveau forbindelser mere",
   lessLevel: "Et niveau mindre",

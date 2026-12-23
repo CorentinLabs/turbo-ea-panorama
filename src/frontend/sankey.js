@@ -23,7 +23,7 @@ export function buildSankey(roots, { links: choice, cardType, look = () => ({}),
   const cards = new Map();
   const walk = (node, color) => {
     if (node.cards.length) {
-      add(`b:${node.key}`, { display: node.label, depth: 0, color, blockKey: node.key });
+      add(`b:${node.key}`, { display: node.label, depth: 0, color, blockKey: node.key, cardId: node.cardId });
       for (const card of node.cards) {
         cards.set(card.id, { card, color });
         flow(`b:${node.key}`, `c:${card.id}`);
@@ -52,15 +52,19 @@ export function buildSankey(roots, { links: choice, cardType, look = () => ({}),
 }
 
 /**
- * The Sankey centred on one card: the blocks it is in on the left, the card,
- * then on the right what it is linked to, level after level. Each card or
- * linked card appears once, at the first level it is reached: no loop.
+ * The Sankey centred on one of its nodes, `focus.node`: "c:<card>", "b:<block>"
+ * or "r:<linked card>". A card has the blocks it is in on its left; a block or
+ * a linked card has its own cards as the first level. Then, on the right, what
+ * they are linked to, level after level. Each card or linked card appears
+ * once, at the first level it is reached: no loop.
  */
 export function buildSankeyFocus(roots, { links: choice, cardType, look = () => ({}), typeColor = "#78909c", focus }) {
   const links = parseLinks(choice);
   const cards = new Map();
   const homes = new Map();
+  const blocks = new Map();
   const walk = (node, color) => {
+    blocks.set(node.key, { node, color });
     for (const card of node.cards) {
       if (!cards.has(card.id)) cards.set(card.id, { card, color });
       if (!homes.has(card.id)) homes.set(card.id, []);
@@ -69,8 +73,9 @@ export function buildSankeyFocus(roots, { links: choice, cardType, look = () => 
     for (const child of node.children) walk(child, color);
   };
   for (const root of roots) walk(root, root.color);
-  const start = cards.get(focus?.id);
-  if (!start) return null;
+  const key = focus?.node || (focus?.id ? `c:${focus.id}` : "");
+  const kind = key.slice(0, 1);
+  const id = key.slice(2);
 
   // Through a type: card → linked card of that type → card. Direct: card → card.
   const through = new Map();
@@ -97,25 +102,65 @@ export function buildSankeyFocus(roots, { links: choice, cardType, look = () => 
     return found;
   };
 
+  // In the direct links a node on the right is a card of the view itself.
+  const startKind = kind === "r" && links?.kind === DIRECT ? "c" : kind;
+  if (startKind === "c" && !cards.has(id)) return null;
+  if (startKind === "b" && !blocks.has(id)) return null;
+  if (startKind === "r" && !through.has(id)) return null;
+  if (!["b", "c", "r"].includes(startKind)) return null;
+
   const nodes = [];
   const flows = [];
   const cardNode = (id, depth, column) => {
     const { card, color } = cards.get(id);
     nodes.push({ name: `c:${id}`, display: card.name, depth: column, color: look(card).color || color, cardId: id, isCard: true, level: depth });
   };
+  const blockNode = (block, color, column) => nodes.push({
+    name: `b:${block.key}`, display: block.label, depth: column, color: block.color || color, blockKey: block.key, cardId: block.cardId,
+  });
   let column = 0;
-  for (const block of homes.get(start.card.id)) {
-    nodes.push({ name: `b:${block.key}`, display: block.label, depth: column, color: block.color || start.color, blockKey: block.key });
-    flows.push({ source: `b:${block.key}`, target: `c:${start.card.id}`, value: 1 });
-  }
-  column += 1;
-  cardNode(start.card.id, 0, column);
-
-  const seen = new Set([start.card.id]);
+  const seen = new Set();
   const seenVia = new Set();
-  let edge = [start.card.id];
+  let edge = [];
   let reached = 0;
-  for (let step = 1; step <= focus.level && edge.length; step += 1) {
+  let first = 1;
+  if (startKind === "c") {
+    const start = cards.get(id);
+    for (const block of homes.get(id)) {
+      blockNode(block, start.color, column);
+      flows.push({ source: `b:${block.key}`, target: `c:${id}`, value: 1 });
+    }
+    column += 1;
+    cardNode(id, 0, column);
+    seen.add(id);
+    edge = [id];
+  } else {
+    // A block or a linked card: its own cards are the first level.
+    const own = new Set();
+    if (startKind === "b") {
+      const { node, color } = blocks.get(id);
+      blockNode(node, color, column);
+      const collect = (block) => {
+        for (const card of block.cards) own.add(card.id);
+        for (const child of block.children) collect(child);
+      };
+      collect(node);
+    } else {
+      nodes.push({ name: `r:${id}`, display: through.get(id).name, depth: column, color: typeColor, cardId: id });
+      seenVia.add(id);
+      for (const cardId of through.get(id).cards) own.add(cardId);
+    }
+    column += 1;
+    for (const cardId of own) {
+      seen.add(cardId);
+      cardNode(cardId, 1, column);
+      flows.push({ source: key, target: `c:${cardId}`, value: 1 });
+    }
+    edge = [...own];
+    reached = 1;
+    first = 2;
+  }
+  for (let step = first; step <= focus.level && edge.length; step += 1) {
     const found = [];
     if (links?.kind === "via") {
       const middle = [];
@@ -169,5 +214,5 @@ export function buildSankeyFocus(roots, { links: choice, cardType, look = () => 
     : [...directOf(from)].some((id) => !seen.has(id))));
   const columns = [];
   for (const node of nodes) columns[node.depth] = (columns[node.depth] || 0) + 1;
-  return { nodes, flows, columns: [...columns].map((n) => n || 0), reached, more, focus };
+  return { nodes, flows, columns: [...columns].map((n) => n || 0), reached, more, focus: { ...focus, node: key } };
 }

@@ -38,6 +38,8 @@ export default {
   openCard: "Открыть карточку",
   // Centre on it
   centerOn: "Центрировать",
+  // Whole view
+  wholeView: "Весь вид",
   // Level {n}
   levelN: "Уровень {n}",
   // One more level of links

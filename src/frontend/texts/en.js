@@ -18,6 +18,7 @@ export default {
   sunburstHint: "Click a block to zoom on it, a card to select it. A double click opens the card.",
   openCard: "Open the card",
   centerOn: "Centre on it",
+  wholeView: "Whole view",
   levelN: "Level {n}",
   moreLevel: "One more level of links",
   lessLevel: "One level less",

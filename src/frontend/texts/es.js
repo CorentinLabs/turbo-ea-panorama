@@ -18,6 +18,7 @@ export default {
   sunburstHint: "Haga clic en un bloque para ampliarlo y en una ficha para seleccionarla. Un doble clic abre la ficha.",
   openCard: "Abrir la ficha",
   centerOn: "Centrar",
+  wholeView: "Vista completa",
   levelN: "Nivel {n}",
   moreLevel: "Un nivel más de enlaces",
   lessLevel: "Un nivel menos",

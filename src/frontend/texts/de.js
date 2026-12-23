@@ -18,6 +18,7 @@ export default {
   sunburstHint: "Klicken Sie auf einen Block, um ihn zu vergrößern, auf eine Karte, um sie auszuwählen. Ein Doppelklick öffnet die Karte.",
   openCard: "Karte öffnen",
   centerOn: "Darauf zentrieren",
+  wholeView: "Gesamtansicht",
   levelN: "Ebene {n}",
   moreLevel: "Eine Ebene Verbindungen mehr",
   lessLevel: "Eine Ebene weniger",

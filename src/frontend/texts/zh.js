@@ -38,6 +38,8 @@ export default {
   openCard: "打开卡片",
   // Centre on it
   centerOn: "居中显示",
+  // Whole view
+  wholeView: "完整视图",
   // Level {n}
   levelN: "第 {n} 级",
   // One more level of links

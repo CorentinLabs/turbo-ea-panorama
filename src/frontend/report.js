@@ -420,7 +420,7 @@ function Report({ tools, types }) {
   // only it and its links, up to `level` links away.
   const [pick, setPick] = React.useState(null);
   React.useEffect(() => setPick(null), [cardType, arrange]);
-  const focus = pick?.centered ? { id: pick.id, level: pick.level } : null;
+  const focus = pick?.centered ? { id: pick.isCard ? pick.id : null, node: pick.node, level: pick.level } : null;
   const drawChord = React.useCallback((colors) => layoutChord(roots, {
     links, cardType, look, colors, groupColor: (root) => root.color, focus,
   }), [roots, links, cardType, look, focus?.id, focus?.level]);
@@ -443,12 +443,12 @@ function Report({ tools, types }) {
       const options = { links, cardType, look, typeColor: linkedType?.color || type?.color };
       return (focus && buildSankeyFocus(roots, { ...options, focus })) || buildSankey(roots, options);
     },
-    [sankeyOn, roots, links, cardType, look, linkedType, type, focus?.id, focus?.level],
+    [sankeyOn, roots, links, cardType, look, linkedType, type, focus?.id, focus?.node, focus?.level],
   );
   const sankeyChart = React.useRef(null);
   // A new selection keeps the centring and its level, on the new card.
   const choose = React.useCallback((next) => setPick((old) => (next
-    ? { ...next, centered: !!old?.centered && next.isCard, level: old?.level || 1 }
+    ? { ...next, centered: next.center || (!!old?.centered && next.isCard), level: old?.level || 1 }
     : old?.centered ? old : null)), []);
   const onSize = React.useCallback((size) => {
     // Small changes (a scrollbar, a chip row) keep the current arrangement.
@@ -704,12 +704,14 @@ function Report({ tools, types }) {
       moveHint,
       drawn && pick && h(SelectionBar, {
         name: pick.name, t,
-        canCenter: pick.isCard && (chordOn || sankeyOn),
+        canCenter: sankeyOn || (pick.isCard && chordOn),
+        canOpen: !!pick.id,
+        wholeView: sankeyOn,
         centered: pick.centered && (chordOn || sankeyOn),
         level: pick.level,
         more: sankeyOn ? !!sankey?.more : !!chord?.more,
         onOpen: () => setOpenCard(pick.id),
-        onCenter: () => setPick((old) => ({ ...old, centered: !old.centered })),
+        onCenter: () => setPick((old) => ({ ...old, centered: !old.centered, node: old.node || (old.isCard ? `c:${old.id}` : old.node) })),
         onLevel: (level) => setPick((old) => ({ ...old, level })),
         onClear: () => setPick(null),
       }),
@@ -721,7 +723,8 @@ function Report({ tools, types }) {
           ? h(SunburstView, { key: full ? "full" : "page", burst, inPage: !full, t, selected: pick?.id, onSelect: choose, onOpen: setOpenCard, onPath: setBurstPath })
           : sankeyOn
           ? h(SankeyView, {
-              key: full ? "full" : "page", sankey, inPage: !full, t, onOpen: setOpenCard, selected: pick?.id, onSelect: choose,
+              key: full ? "full" : "page", sankey, inPage: !full, t, onOpen: setOpenCard,
+              selected: pick ? pick.node || `c:${pick.id}` : null, onSelect: choose,
               onChart: (chart) => { sankeyChart.current = chart; },
             })
           : chordOn
