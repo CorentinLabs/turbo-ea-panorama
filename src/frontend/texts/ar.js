@@ -22,6 +22,20 @@ export default {
   layoutPlan: "عرض الكتل",
   // Capability map
   layoutColumns: "خريطة القدرات",
+  // Chord diagram
+  layoutChord: "مخطط الأوتار",
+  // Linked by
+  linkedBy: "مرتبطة عبر",
+  // Direct links
+  linkDirect: "روابط مباشرة",
+  // Through {name}
+  linkVia: "عبر {name}",
+  // {n} links
+  linkCount: "{n} روابط",
+  // No links between these cards.
+  noLinks: "لا توجد روابط بين هذه البطاقات.",
+  // {n} cards without links are not shown.
+  unlinkedHidden: "لا تُعرض {n} بطاقات بلا روابط.",
   // Colour cards by
   colorBy: "تلوين البطاقات حسب",
   // Block colour

@@ -22,6 +22,20 @@ export default {
   layoutPlan: "区块视图",
   // Capability map
   layoutColumns: "能力地图",
+  // Chord diagram
+  layoutChord: "弦图",
+  // Linked by
+  linkedBy: "关联方式",
+  // Direct links
+  linkDirect: "直接关联",
+  // Through {name}
+  linkVia: "通过{name}",
+  // {n} links
+  linkCount: "{n} 个关联",
+  // No links between these cards.
+  noLinks: "这些卡片之间没有关联。",
+  // {n} cards without links are not shown.
+  unlinkedHidden: "{n} 张没有关联的卡片未显示。",
   // Colour cards by
   colorBy: "卡片着色依据",
   // Block colour

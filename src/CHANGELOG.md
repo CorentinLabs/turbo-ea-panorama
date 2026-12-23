@@ -3,6 +3,11 @@
 All notable changes to this extension are documented here, newest first, in
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [1.1.0] - 2026-12-23
+
+### Added
+- A chord diagram, the third view of the Panorama report beside the block view and the capability map. The cards stand around a circle, grouped by the first level of the map, and a ribbon joins each pair of linked cards: through interfaces (flows), through any other related type, or by their direct links. Same cards, filters, time travel and colours as the map. Pointing at a card brings its links forward; a click opens it on the side. Zoom, full screen and SVG export.
+
 ## [1.0.1] - 2026-12-21
 
 ### Changed

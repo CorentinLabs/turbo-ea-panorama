@@ -3,6 +3,8 @@
 import { translate } from "./i18n.js";
 import { LIGHT, layoutMap, measure } from "./layout.js";
 import { MapCanvas, MapPage } from "./canvas.js";
+import { ChordView } from "./chordview.js";
+import { DIRECT, layoutChord } from "./chord.js";
 import { useMoveCards } from "./movecards.js";
 import { KEY } from "./key.js";
 import { BlocksDialog } from "./blocks.js";
@@ -39,6 +41,8 @@ const DEFAULTS = {
   then: "",
   third: "",
   layout: "plan",
+  // How the chord view links the cards: "direct" or "via:<type>"; empty = the usual one.
+  links: "",
   depth: 0,
   colorBy: "",
   background: "soft",
@@ -315,6 +319,18 @@ function Report({ tools, types }) {
     : cardOptions.filter((option) => option.value !== arrange))];
   const thirdOptions = [none, ...cardOptions.filter((option) => ![arrange, config.then].includes(option.value))];
 
+  const linkOptions = [
+    { value: DIRECT, label: t("linkDirect") },
+    ...relatedTypes.map((entry) => ({
+      value: `via:${entry.key}`, label: t("linkVia", { name: typeLabel(entry, locale) }), icon: entry.icon, color: entry.color,
+    })),
+  ];
+  // Flows go through interfaces in the usual metamodel: the first choice when there are some.
+  const links = linkOptions.some((option) => option.value === config.links)
+    ? config.links
+    : linkOptions.find((option) => option.value === "via:Interface")?.value || DIRECT;
+  const chordOn = config.layout === "chord";
+
   const colorOptions = [
     { value: "", label: t("blockColor") },
     ...cardOptions,
@@ -393,6 +409,13 @@ function Report({ tools, types }) {
     () => draw(isDark ? { paper, ink: "#e5e7eb", muted: "#9ca3af", dark: true } : LIGHT),
     [draw, isDark, paper],
   );
+  const drawChord = React.useCallback((colors) => layoutChord(roots, {
+    links, cardType, look, colors, groupColor: (root) => root.color,
+  }), [roots, links, cardType, look]);
+  const chord = React.useMemo(
+    () => (chordOn ? drawChord(isDark ? { ink: "#e5e7eb" } : LIGHT) : null),
+    [chordOn, drawChord, isDark],
+  );
   const onSize = React.useCallback((size) => {
     // Small changes (a scrollbar, a chip row) keep the current arrangement.
     setAspect((old) => {
@@ -419,7 +442,7 @@ function Report({ tools, types }) {
     on: moving, setOn: setMoving, roots, arrange, config, type, data, reload, t, locale,
     isAlive: (lifecycle) => tools.isVisibleAtDate(lifecycle || {}, timeline.todayMs, { persistRetired: false, previewPlanned: false }),
   });
-  const moveButton = () => moves.available && icon(h(GrabIcon), t("moveCards"), () => {
+  const moveButton = () => moves.available && !chordOn && icon(h(GrabIcon), t("moveCards"), () => {
     // The change is made to the cards of today, whatever date was shown.
     timeline.reset();
     setTable(false);
@@ -436,10 +459,13 @@ function Report({ tools, types }) {
   const pageTitle = saved.name || `${t("title")} — ${heading}`;
   const exportSvg = () => {
     // The file is read on a white page, whatever the theme on screen.
-    const content = toSvg(isDark ? draw(LIGHT) : map, {
+    const light = chordOn && drawChord(LIGHT);
+    const groupsLegend = light ? light.groups.map((g) => ({ color: g.color, label: g.label })) : [];
+    const content = toSvg(light ? { width: light.width, height: light.height, groups: light.svgGroups } : isDark ? draw(LIGHT) : map, {
       title: saved.name || heading,
-      subtitle: `${t("asOf", { date: formatDate(new Date(date).toISOString()) })} · ${t("cardCount", { n: items.length })}`,
-      legend: legend.map((entry) => ({ ...entry, width: measure(entry.label, 12) })),
+      subtitle: `${t("asOf", { date: formatDate(new Date(date).toISOString()) })} · ${t("cardCount", { n: items.length })}`
+        + (light ? ` · ${linkOptions.find((option) => option.value === links)?.label}` : ""),
+      legend: [...groupsLegend, ...legend].map((entry) => ({ ...entry, width: measure(entry.label, 12) })),
     });
     const day = new Date(date).toISOString().slice(0, 10);
     download(content, `${slug(`panorama ${saved.name || heading}`)}-${day}.svg`);
@@ -494,10 +520,11 @@ function Report({ tools, types }) {
       value: table ? null : config.layout,
       onChange: (_event, value) => {
         setTable(false);
+        if (value === "chord" && moves.active) moves.toggle();
         if (value) update({ layout: value });
       },
     },
-    [["plan", "view_quilt", "layoutPlan"], ["columns", "view_column", "layoutColumns"]].map(([value, name, text]) =>
+    [["plan", "view_quilt", "layoutPlan"], ["columns", "view_column", "layoutColumns"], ["chord", "donut_large", "layoutChord"]].map(([value, name, text]) =>
       h(mui.Tooltip, { key: value, title: t(text) },
         h(mui.ToggleButton, {
           value, "aria-label": t(text), selected: !table && config.layout === value,
@@ -570,6 +597,7 @@ function Report({ tools, types }) {
       onChange: (value) => update({ depth: value }),
     }),
     h(Pick, { label: t("colorBy"), value: config.colorBy, options: colorOptions, onChange: (value) => update({ colorBy: value }) }),
+    chordOn && h(Pick, { label: t("linkedBy"), value: links, options: linkOptions, onChange: (value) => update({ links: value }) }),
     h(mui.TextField, {
       size: "small",
       label: t("search"),
@@ -632,10 +660,15 @@ function Report({ tools, types }) {
       h(mui.Box, {
         sx: { position: "relative", ...(full ? { flex: 1, minHeight: 0, display: "flex", flexDirection: "column" } : {}) },
       },
-        full || config.fitScreen
+        chordOn
+          ? h(ChordView, {
+              key: full ? "full" : "page", chord, inPage: !full, t, onOpen: setOpenCard,
+              groupsLegend: chord.groups,
+            })
+          : full || config.fitScreen
           ? h(MapCanvas, { key: full ? "full" : "page", map, moves, inPage: !full, t, onSize, onOpen: setOpenCard })
           : h(MapPage, { map, moves, onWidth: setPageWidth, onOpen: setOpenCard }),
-        !roots.length && h(mui.Box, { sx: { position: "absolute", inset: 0, display: "grid", placeItems: "center", pointerEvents: "none" } },
+        !chordOn && !roots.length && h(mui.Box, { sx: { position: "absolute", inset: 0, display: "grid", placeItems: "center", pointerEvents: "none" } },
           h(mui.Typography, { color: "text.secondary" }, t("nothing")))),
       full && legend.length > 0 && h(ReportLegend, { items: legend }),
     );
@@ -668,7 +701,7 @@ function Report({ tools, types }) {
           moveButton(),
           settings,
           icon("download", t("exportSvg"), exportSvg),
-          icon("fit_screen", t(config.fitScreen ? "realSize" : "fitScreen"), () => {
+          !chordOn && icon("fit_screen", t(config.fitScreen ? "realSize" : "fitScreen"), () => {
             setTable(false);
             update({ fitScreen: !config.fitScreen });
           }, config.fitScreen),

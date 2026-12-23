@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 // The browser loads the sources as modules; node needs to be told they are.
 const dir = mkdtempSync(join(tmpdir(), "panorama-"));
 writeFileSync(join(dir, "package.json"), '{"type":"module"}');
-for (const file of ["model.js", "layout.js", "moves.js"]) {
+for (const file of ["model.js", "layout.js", "moves.js", "chord.js"]) {
   copyFileSync(fileURLToPath(new URL(`../src/frontend/${file}`, import.meta.url)), join(dir, file));
 }
 const { buildTree, countCards, NONE } = await import(pathToFileURL(join(dir, "model.js")));
@@ -217,4 +217,34 @@ test("in attribute blocks a move sets each level's value", () => {
   assert.deepEqual(target.node.values, ["s", "a"]);
   const patch = fieldMove({ card: items[0], dimensions: [{ kind: "subtype" }, { kind: "attr", key: "kind" }], values: ["s", "b"], schema: ctx.schema });
   assert.deepEqual(patch, { subtype: "s", attributes: { kind: "b", other: 1 } });
+});
+
+const chordModule = await import(pathToFileURL(join(dir, "chord.js")));
+
+test("chord: cards linked through the same interface form one pair, with its name", () => {
+  const via = (id, ...to) => card(id, { relations: to.map(([related_id, related_name]) => ({ related_type: "Interface", related_id, related_name })) });
+  const cards = [via("a", ["i1", "Orders"], ["i2", "Stock"]), via("b", ["i1", "Orders"], ["i2", "Stock"]), via("c", ["i2", "Stock"]), via("d")];
+  const pairs = chordModule.chordLinks(cards, chordModule.parseLinks("via:Interface"), "Application");
+  const ab = pairs.find((p) => p.a === "a" && p.b === "b");
+  assert.deepEqual(ab.via.sort(), ["Orders", "Stock"]);
+  assert.equal(ab.weight, 2);
+  assert.equal(pairs.length, 3);
+});
+
+test("chord: direct links count once whatever their direction", () => {
+  const app = (id, ...to) => card(id, { relations: to.map((related_id) => ({ related_type: "Application", related_id })) });
+  const pairs = chordModule.chordLinks([app("a", "b"), app("b", "a"), app("c", "x")], chordModule.parseLinks("direct"), "Application");
+  assert.equal(pairs.length, 1);
+});
+
+test("chord: a card placed twice is drawn once, cards without links are counted apart", () => {
+  const roots = tree({ arrange: "rel:Service" }, {
+    items: [linked("a", "outer", "empty"), card("b", { relations: [{ related_type: "Service", related_id: "empty" }, { related_type: "Application", related_id: "a" }] }), card("lonely")],
+    structure,
+  });
+  const chord = chordModule.layoutChord(roots, { links: "direct", cardType: "Application", colors: { ink: "#000" }, groupColor: (root) => root.color });
+  assert.deepEqual(chord.nodes.map((n) => n.id).sort(), ["a", "b"]);
+  assert.equal(chord.hidden, 1);
+  assert.equal(chord.ribbons.length, 1);
+  assert.ok(chord.ribbons[0].d.startsWith("M"));
 });

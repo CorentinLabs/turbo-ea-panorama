@@ -159,7 +159,7 @@ export function MapPage({ map, moves, onWidth, onOpen }) {
 }
 
 /** The room left under the toolbar, so that the whole map is in sight. */
-function useRoomBelow(ref, active) {
+export function useRoomBelow(ref, active) {
   const [height, setHeight] = React.useState(440);
   React.useLayoutEffect(() => {
     if (!active) return undefined;

@@ -22,6 +22,20 @@ export default {
   layoutPlan: "Вид блоками",
   // Capability map
   layoutColumns: "Карта возможностей",
+  // Chord diagram
+  layoutChord: "Хордовая диаграмма",
+  // Linked by
+  linkedBy: "Связаны через",
+  // Direct links
+  linkDirect: "Прямые связи",
+  // Through {name}
+  linkVia: "Через {name}",
+  // {n} links
+  linkCount: "Связей: {n}",
+  // No links between these cards.
+  noLinks: "Между этими карточками нет связей.",
+  // {n} cards without links are not shown.
+  unlinkedHidden: "Карточки без связей не показаны: {n}.",
   // Colour cards by
   colorBy: "Цвет карточек по",
   // Block colour

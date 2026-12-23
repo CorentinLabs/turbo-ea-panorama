@@ -42,6 +42,10 @@ Needs Turbo EA 2.247.0 or later.
 
 - **Block view**: blocks of different sizes, placed on the page.
 - **Capability map**: columns side by side, in bands if there are any.
+- **Chord diagram**: the cards around a circle, grouped by the first level of the map, with a ribbon
+  between each pair of linked cards. **Linked by** chooses the links: through interfaces (the flows),
+  through another related type, or the direct links between cards. Point at a card to bring its links
+  forward; click it to open it. Cards without any link are left out and counted below the circle.
 - **Table**: the same content as rows.
 - **Colour cards by**: subtype, field, tag or number of linked cards, with a legend. Values without a
   colour in the metamodel get one.
