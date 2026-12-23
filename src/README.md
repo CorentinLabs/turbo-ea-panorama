@@ -1,5 +1,7 @@
 # Panorama Wide for Turbo EA
 
+**Screenshots, full guide and source code:** https://github.com/CorentinLabs/turbo-ea-panorama
+
 Panorama Wide adds three things to Turbo EA:
 
 1. the **Panorama** report, which shows a whole landscape on one screen;
