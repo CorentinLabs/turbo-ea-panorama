@@ -24,6 +24,16 @@ export default {
   layoutColumns: "خريطة القدرات",
   // Chord diagram
   layoutChord: "مخطط الأوتار",
+  // Sunburst
+  layoutSunburst: "مخطط الشمس",
+  // Sankey diagram
+  layoutSankey: "مخطط سانكي",
+  // All blocks
+  allBlocks: "كل الكتل",
+  // Back up
+  zoomOutBlock: "رجوع للأعلى",
+  // Click a block to zoom on it, a card to open it.
+  sunburstHint: "انقر على كتلة لتكبيرها، وعلى بطاقة لفتحها.",
   // Linked by
   linkedBy: "مرتبطة عبر",
   // Direct links

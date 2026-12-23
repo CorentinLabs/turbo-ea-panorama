@@ -24,6 +24,16 @@ export default {
   layoutColumns: "能力地图",
   // Chord diagram
   layoutChord: "弦图",
+  // Sunburst
+  layoutSunburst: "旭日图",
+  // Sankey diagram
+  layoutSankey: "桑基图",
+  // All blocks
+  allBlocks: "所有区块",
+  // Back up
+  zoomOutBlock: "返回上一级",
+  // Click a block to zoom on it, a card to open it.
+  sunburstHint: "点击区块可放大，点击卡片可打开。",
   // Linked by
   linkedBy: "关联方式",
   // Direct links

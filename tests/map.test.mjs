@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 // The browser loads the sources as modules; node needs to be told they are.
 const dir = mkdtempSync(join(tmpdir(), "panorama-"));
 writeFileSync(join(dir, "package.json"), '{"type":"module"}');
-for (const file of ["model.js", "layout.js", "moves.js", "chord.js"]) {
+for (const file of ["model.js", "layout.js", "moves.js", "chord.js", "sunburst.js", "sankey.js"]) {
   copyFileSync(fileURLToPath(new URL(`../src/frontend/${file}`, import.meta.url)), join(dir, file));
 }
 const { buildTree, countCards, NONE } = await import(pathToFileURL(join(dir, "model.js")));
@@ -247,4 +247,27 @@ test("chord: a card placed twice is drawn once, cards without links are counted 
   assert.equal(chord.hidden, 1);
   assert.equal(chord.ribbons.length, 1);
   assert.ok(chord.ribbons[0].d.startsWith("M"));
+});
+
+const { layoutSunburst } = await import(pathToFileURL(join(dir, "sunburst.js")));
+const { buildSankey } = await import(pathToFileURL(join(dir, "sankey.js")));
+const linkedTree = () => tree({ arrange: "rel:Service", showEmpty: false }, {
+  items: [linked("a", "block"), linked("b", "block", "empty"), card("c", { relations: [{ related_type: "Interface", related_id: "i", related_name: "Feed" }, { related_type: "Service", related_id: "empty" }] })],
+  structure,
+});
+
+test("sunburst: one slice per block and per placed card, zoom keeps the branch", () => {
+  const colors = { paper: "#ffffff" };
+  const all = layoutSunburst(linkedTree(), { colors });
+  assert.equal(all.arcs.filter((arc) => arc.cardId).length, 4);
+  const zoomed = layoutSunburst(linkedTree(), { path: ["outer"], colors });
+  assert.deepEqual(zoomed.arcs.map((arc) => arc.cardId || arc.key).sort(), ["a", "b", "block"]);
+  assert.equal(zoomed.trail[0].key, "outer");
+});
+
+test("sankey: blocks to cards to the linked type, a card placed twice has two flows in", () => {
+  const sankey = buildSankey(linkedTree(), { links: "via:Interface", cardType: "Application" });
+  assert.equal(sankey.flows.filter((f) => f.target === "c:b").length, 2);
+  assert.ok(sankey.flows.some((f) => f.source === "c:c" && f.target === "r:i"));
+  assert.deepEqual(sankey.columns, [2, 3, 1]);
 });

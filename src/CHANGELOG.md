@@ -3,6 +3,12 @@
 All notable changes to this extension are documented here, newest first, in
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [1.2.0] - 2026-12-23
+
+### Added
+- A sunburst view: the map's blocks as rings, the first level in the middle and the cards outside. A click on a block zooms on it, a click in the middle goes back up, a click on a card opens it. SVG export.
+- A Sankey view: the blocks on the left, the cards in the middle and what they are linked to on the right (interfaces, another related type, or the cards they are directly linked to). Pointing at a node brings its flows forward; a click on a card opens it. PNG export.
+
 ## [1.1.0] - 2026-12-23
 
 ### Added

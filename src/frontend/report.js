@@ -3,7 +3,10 @@
 import { translate } from "./i18n.js";
 import { LIGHT, layoutMap, measure } from "./layout.js";
 import { MapCanvas, MapPage } from "./canvas.js";
-import { ChordView } from "./chordview.js";
+import { ChordView, SunburstView } from "./chordview.js";
+import { SankeyView } from "./sankeyview.js";
+import { layoutSunburst } from "./sunburst.js";
+import { buildSankey } from "./sankey.js";
 import { DIRECT, layoutChord } from "./chord.js";
 import { useMoveCards } from "./movecards.js";
 import { KEY } from "./key.js";
@@ -330,6 +333,10 @@ function Report({ tools, types }) {
     ? config.links
     : linkOptions.find((option) => option.value === "via:Interface")?.value || DIRECT;
   const chordOn = config.layout === "chord";
+  const sunburstOn = config.layout === "sunburst";
+  const sankeyOn = config.layout === "sankey";
+  // The views drawn from the links or as rings: no moving, no fitting.
+  const drawn = chordOn || sunburstOn || sankeyOn;
 
   const colorOptions = [
     { value: "", label: t("blockColor") },
@@ -416,6 +423,20 @@ function Report({ tools, types }) {
     () => (chordOn ? drawChord(isDark ? { ink: "#e5e7eb" } : LIGHT) : null),
     [chordOn, drawChord, isDark],
   );
+  const [burstPath, setBurstPath] = React.useState([]);
+  // Other cards or another arrangement: the whole picture again.
+  React.useEffect(() => setBurstPath([]), [cardType, arrange, config.then]);
+  const drawBurst = React.useCallback((colors) => layoutSunburst(roots, { path: burstPath, look, colors }), [roots, burstPath, look]);
+  const burst = React.useMemo(
+    () => (sunburstOn ? drawBurst(isDark ? { paper, ink: "#e5e7eb", dark: true } : LIGHT) : null),
+    [sunburstOn, drawBurst, isDark, paper],
+  );
+  const linkedType = visibleTypes.find((entry) => `via:${entry.key}` === links);
+  const sankey = React.useMemo(
+    () => (sankeyOn ? buildSankey(roots, { links, cardType, look, typeColor: linkedType?.color || type?.color }) : null),
+    [sankeyOn, roots, links, cardType, look, linkedType, type],
+  );
+  const sankeyChart = React.useRef(null);
   const onSize = React.useCallback((size) => {
     // Small changes (a scrollbar, a chip row) keep the current arrangement.
     setAspect((old) => {
@@ -442,7 +463,7 @@ function Report({ tools, types }) {
     on: moving, setOn: setMoving, roots, arrange, config, type, data, reload, t, locale,
     isAlive: (lifecycle) => tools.isVisibleAtDate(lifecycle || {}, timeline.todayMs, { persistRetired: false, previewPlanned: false }),
   });
-  const moveButton = () => moves.available && !chordOn && icon(h(GrabIcon), t("moveCards"), () => {
+  const moveButton = () => moves.available && !drawn && icon(h(GrabIcon), t("moveCards"), () => {
     // The change is made to the cards of today, whatever date was shown.
     timeline.reset();
     setTable(false);
@@ -459,15 +480,27 @@ function Report({ tools, types }) {
   const pageTitle = saved.name || `${t("title")} — ${heading}`;
   const exportSvg = () => {
     // The file is read on a white page, whatever the theme on screen.
-    const light = chordOn && drawChord(LIGHT);
-    const groupsLegend = light ? light.groups.map((g) => ({ color: g.color, label: g.label })) : [];
+    const day = new Date(date).toISOString().slice(0, 10);
+    if (sankeyOn) {
+      // Drawn on a canvas by ECharts: a picture, on a white page.
+      const chart = sankeyChart.current;
+      if (!chart || chart.isDisposed?.()) return;
+      const link = document.createElement("a");
+      link.href = chart.getDataURL({ type: "png", pixelRatio: 2, backgroundColor: "#ffffff" });
+      link.download = `${slug(`panorama ${saved.name || heading}`)}-${day}.png`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      return;
+    }
+    const light = chordOn ? drawChord(LIGHT) : sunburstOn ? drawBurst(LIGHT) : null;
+    const groupsLegend = chordOn ? light.groups.map((g) => ({ color: g.color, label: g.label })) : [];
     const content = toSvg(light ? { width: light.width, height: light.height, groups: light.svgGroups } : isDark ? draw(LIGHT) : map, {
       title: saved.name || heading,
       subtitle: `${t("asOf", { date: formatDate(new Date(date).toISOString()) })} · ${t("cardCount", { n: items.length })}`
-        + (light ? ` · ${linkOptions.find((option) => option.value === links)?.label}` : ""),
+        + (chordOn ? ` · ${linkOptions.find((option) => option.value === links)?.label}` : ""),
       legend: [...groupsLegend, ...legend].map((entry) => ({ ...entry, width: measure(entry.label, 12) })),
     });
-    const day = new Date(date).toISOString().slice(0, 10);
     download(content, `${slug(`panorama ${saved.name || heading}`)}-${day}.svg`);
   };
 
@@ -520,11 +553,11 @@ function Report({ tools, types }) {
       value: table ? null : config.layout,
       onChange: (_event, value) => {
         setTable(false);
-        if (value === "chord" && moves.active) moves.toggle();
+        if (["chord", "sunburst", "sankey"].includes(value) && moves.active) moves.toggle();
         if (value) update({ layout: value });
       },
     },
-    [["plan", "view_quilt", "layoutPlan"], ["columns", "view_column", "layoutColumns"], ["chord", "donut_large", "layoutChord"]].map(([value, name, text]) =>
+    [["plan", "view_quilt", "layoutPlan"], ["columns", "view_column", "layoutColumns"], ["chord", "donut_large", "layoutChord"], ["sunburst", "data_usage", "layoutSunburst"], ["sankey", "account_tree", "layoutSankey"]].map(([value, name, text]) =>
       h(mui.Tooltip, { key: value, title: t(text) },
         h(mui.ToggleButton, {
           value, "aria-label": t(text), selected: !table && config.layout === value,
@@ -597,7 +630,7 @@ function Report({ tools, types }) {
       onChange: (value) => update({ depth: value }),
     }),
     h(Pick, { label: t("colorBy"), value: config.colorBy, options: colorOptions, onChange: (value) => update({ colorBy: value }) }),
-    chordOn && h(Pick, { label: t("linkedBy"), value: links, options: linkOptions, onChange: (value) => update({ links: value }) }),
+    (chordOn || sankeyOn) && h(Pick, { label: t("linkedBy"), value: links, options: linkOptions, onChange: (value) => update({ links: value }) }),
     h(mui.TextField, {
       size: "small",
       label: t("search"),
@@ -660,7 +693,14 @@ function Report({ tools, types }) {
       h(mui.Box, {
         sx: { position: "relative", ...(full ? { flex: 1, minHeight: 0, display: "flex", flexDirection: "column" } : {}) },
       },
-        chordOn
+        sunburstOn
+          ? h(SunburstView, { key: full ? "full" : "page", burst, inPage: !full, t, onOpen: setOpenCard, onPath: setBurstPath })
+          : sankeyOn
+          ? h(SankeyView, {
+              key: full ? "full" : "page", sankey, inPage: !full, t, onOpen: setOpenCard,
+              onChart: (chart) => { sankeyChart.current = chart; },
+            })
+          : chordOn
           ? h(ChordView, {
               key: full ? "full" : "page", chord, inPage: !full, t, onOpen: setOpenCard,
               groupsLegend: chord.groups,
@@ -668,7 +708,7 @@ function Report({ tools, types }) {
           : full || config.fitScreen
           ? h(MapCanvas, { key: full ? "full" : "page", map, moves, inPage: !full, t, onSize, onOpen: setOpenCard })
           : h(MapPage, { map, moves, onWidth: setPageWidth, onOpen: setOpenCard }),
-        !chordOn && !roots.length && h(mui.Box, { sx: { position: "absolute", inset: 0, display: "grid", placeItems: "center", pointerEvents: "none" } },
+        !drawn && !roots.length && h(mui.Box, { sx: { position: "absolute", inset: 0, display: "grid", placeItems: "center", pointerEvents: "none" } },
           h(mui.Typography, { color: "text.secondary" }, t("nothing")))),
       full && legend.length > 0 && h(ReportLegend, { items: legend }),
     );
@@ -701,7 +741,7 @@ function Report({ tools, types }) {
           moveButton(),
           settings,
           icon("download", t("exportSvg"), exportSvg),
-          !chordOn && icon("fit_screen", t(config.fitScreen ? "realSize" : "fitScreen"), () => {
+          !drawn && icon("fit_screen", t(config.fitScreen ? "realSize" : "fitScreen"), () => {
             setTable(false);
             update({ fitScreen: !config.fitScreen });
           }, config.fitScreen),

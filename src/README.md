@@ -46,6 +46,11 @@ Needs Turbo EA 2.247.0 or later.
   between each pair of linked cards. **Linked by** chooses the links: through interfaces (the flows),
   through another related type, or the direct links between cards. Point at a card to bring its links
   forward; click it to open it. Cards without any link are left out and counted below the circle.
+- **Sunburst**: the blocks as rings, the first level in the middle and the cards outside. Click a
+  block to zoom on it, the middle to go back up, a card to open it.
+- **Sankey diagram**: the blocks on the left, the cards in the middle and, on the right, what
+  **Linked by** names. Point at a node to bring its flows forward; click a card to open it. The export
+  is a PNG picture.
 - **Table**: the same content as rows.
 - **Colour cards by**: subtype, field, tag or number of linked cards, with a legend. Values without a
   colour in the metamodel get one.

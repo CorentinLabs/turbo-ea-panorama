@@ -24,6 +24,16 @@ export default {
   layoutColumns: "Карта возможностей",
   // Chord diagram
   layoutChord: "Хордовая диаграмма",
+  // Sunburst
+  layoutSunburst: "Солнечная диаграмма",
+  // Sankey diagram
+  layoutSankey: "Диаграмма Сэнки",
+  // All blocks
+  allBlocks: "Все блоки",
+  // Back up
+  zoomOutBlock: "Наверх",
+  // Click a block to zoom on it, a card to open it.
+  sunburstHint: "Нажмите на блок, чтобы приблизить его, на карточку, чтобы открыть её.",
   // Linked by
   linkedBy: "Связаны через",
   // Direct links
