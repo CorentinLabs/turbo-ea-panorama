@@ -3,10 +3,10 @@
 import { translate } from "./i18n.js";
 import { LIGHT, layoutMap, measure } from "./layout.js";
 import { MapCanvas, MapPage } from "./canvas.js";
-import { ChordView, SunburstView } from "./chordview.js";
+import { ChordView, SelectionBar, SunburstView } from "./chordview.js";
 import { SankeyView } from "./sankeyview.js";
 import { layoutSunburst } from "./sunburst.js";
-import { buildSankey } from "./sankey.js";
+import { buildSankey, buildSankeyFocus } from "./sankey.js";
 import { DIRECT, layoutChord } from "./chord.js";
 import { useMoveCards } from "./movecards.js";
 import { KEY } from "./key.js";
@@ -416,9 +416,14 @@ function Report({ tools, types }) {
     () => draw(isDark ? { paper, ink: "#e5e7eb", muted: "#9ca3af", dark: true } : LIGHT),
     [draw, isDark, paper],
   );
+  // What is selected in the chord, sunburst and Sankey views; `centered` keeps
+  // only it and its links, up to `level` links away.
+  const [pick, setPick] = React.useState(null);
+  React.useEffect(() => setPick(null), [cardType, arrange]);
+  const focus = pick?.centered ? { id: pick.id, level: pick.level } : null;
   const drawChord = React.useCallback((colors) => layoutChord(roots, {
-    links, cardType, look, colors, groupColor: (root) => root.color,
-  }), [roots, links, cardType, look]);
+    links, cardType, look, colors, groupColor: (root) => root.color, focus,
+  }), [roots, links, cardType, look, focus?.id, focus?.level]);
   const chord = React.useMemo(
     () => (chordOn ? drawChord(isDark ? { ink: "#e5e7eb" } : LIGHT) : null),
     [chordOn, drawChord, isDark],
@@ -433,10 +438,18 @@ function Report({ tools, types }) {
   );
   const linkedType = visibleTypes.find((entry) => `via:${entry.key}` === links);
   const sankey = React.useMemo(
-    () => (sankeyOn ? buildSankey(roots, { links, cardType, look, typeColor: linkedType?.color || type?.color }) : null),
-    [sankeyOn, roots, links, cardType, look, linkedType, type],
+    () => {
+      if (!sankeyOn) return null;
+      const options = { links, cardType, look, typeColor: linkedType?.color || type?.color };
+      return (focus && buildSankeyFocus(roots, { ...options, focus })) || buildSankey(roots, options);
+    },
+    [sankeyOn, roots, links, cardType, look, linkedType, type, focus?.id, focus?.level],
   );
   const sankeyChart = React.useRef(null);
+  // A new selection keeps the centring and its level, on the new card.
+  const choose = React.useCallback((next) => setPick((old) => (next
+    ? { ...next, centered: !!old?.centered && next.isCard, level: old?.level || 1 }
+    : old?.centered ? old : null)), []);
   const onSize = React.useCallback((size) => {
     // Small changes (a scrollbar, a chip row) keep the current arrangement.
     setAspect((old) => {
@@ -689,20 +702,31 @@ function Report({ tools, types }) {
         icon("fullscreen_exit", t("exitFullscreen"), leaveFull)),
       full && slider && h(mui.Box, null, slider),
       moveHint,
+      drawn && pick && h(SelectionBar, {
+        name: pick.name, t,
+        canCenter: pick.isCard && (chordOn || sankeyOn),
+        centered: pick.centered && (chordOn || sankeyOn),
+        level: pick.level,
+        more: sankeyOn ? !!sankey?.more : !!chord?.more,
+        onOpen: () => setOpenCard(pick.id),
+        onCenter: () => setPick((old) => ({ ...old, centered: !old.centered })),
+        onLevel: (level) => setPick((old) => ({ ...old, level })),
+        onClear: () => setPick(null),
+      }),
       moves.busy && h(mui.LinearProgress, { sx: { position: "fixed", top: 0, left: 0, right: 0, zIndex: "tooltip" } }),
       h(mui.Box, {
         sx: { position: "relative", ...(full ? { flex: 1, minHeight: 0, display: "flex", flexDirection: "column" } : {}) },
       },
         sunburstOn
-          ? h(SunburstView, { key: full ? "full" : "page", burst, inPage: !full, t, onOpen: setOpenCard, onPath: setBurstPath })
+          ? h(SunburstView, { key: full ? "full" : "page", burst, inPage: !full, t, selected: pick?.id, onSelect: choose, onOpen: setOpenCard, onPath: setBurstPath })
           : sankeyOn
           ? h(SankeyView, {
-              key: full ? "full" : "page", sankey, inPage: !full, t, onOpen: setOpenCard,
+              key: full ? "full" : "page", sankey, inPage: !full, t, onOpen: setOpenCard, selected: pick?.id, onSelect: choose,
               onChart: (chart) => { sankeyChart.current = chart; },
             })
           : chordOn
           ? h(ChordView, {
-              key: full ? "full" : "page", chord, inPage: !full, t, onOpen: setOpenCard,
+              key: full ? "full" : "page", chord, inPage: !full, t, onOpen: setOpenCard, selected: pick?.id, onSelect: choose,
               groupsLegend: chord.groups,
             })
           : full || config.fitScreen

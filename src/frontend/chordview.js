@@ -106,6 +106,9 @@ export function ZoomStage({ width, height, inPage, t, onClear, testId, overlay, 
       },
       sx: {
         position: "relative", overflow: "hidden", touchAction: "none", userSelect: "none", cursor: "grab",
+        // No frame around a clicked element; a thin line marks it for the keyboard.
+        "& g[tabindex]:focus": { outline: "none" },
+        "& g[tabindex]:focus-visible > path": { stroke: "currentColor", strokeWidth: 1.5 },
         ...(inPage ? { height: room } : { flex: 1, minHeight: 0, bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 1 }),
       },
     },
@@ -124,13 +127,9 @@ export function ZoomStage({ width, height, inPage, t, onClear, testId, overlay, 
     footer);
 }
 
-export function ChordView({ chord, inPage, onOpen, t, groupsLegend }) {
+export function ChordView({ chord, inPage, selected, onSelect, onOpen, t, groupsLegend }) {
   const [hover, setHover] = React.useState(null);
-  const [chosen, setChosen] = React.useState(null);
-  // A card that left the view is no longer chosen.
-  React.useEffect(() => {
-    if (chosen && !chord.nodes.some((node) => node.id === chosen)) setChosen(null);
-  }, [chord, chosen]);
+  const chosen = chord.nodes.some((node) => node.id === selected) ? selected : null;
 
   // The chosen card wins over the one pointed at.
   const focus = chosen || hover;
@@ -140,13 +139,10 @@ export function ChordView({ chord, inPage, onOpen, t, groupsLegend }) {
     for (const r of chord.ribbons) if (r.a === focus || r.b === focus) ids.add(r.a === focus ? r.b : r.a);
     return ids;
   }, [focus, chord.ribbons]);
-  const pick = (id) => {
-    setChosen(id);
-    onOpen(id);
-  };
+  const pick = (node) => onSelect({ id: node.id, name: node.card.name, isCard: true });
 
   return h(ZoomStage, {
-    width: chord.width, height: chord.height, inPage, t, testId: "panorama-chord", onClear: () => setChosen(null),
+    width: chord.width, height: chord.height, inPage, t, testId: "panorama-chord", onClear: () => onSelect(null),
     overlay: !chord.nodes.length && h(mui.Box, { sx: { position: "absolute", inset: 0, display: "grid", placeItems: "center", pointerEvents: "none" } },
       h(mui.Typography, { color: "text.secondary" }, t("noLinks"))),
     footer: h(mui.Box, { sx: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.5, mt: 1, color: "text.secondary", fontSize: 12 } },
@@ -176,12 +172,19 @@ export function ChordView({ chord, inPage, onOpen, t, groupsLegend }) {
       onBlur: () => setHover(null),
       onClick: (event) => {
         event.stopPropagation();
-        pick(node.id);
+        pick(node);
+      },
+      onDoubleClick: (event) => {
+        event.stopPropagation();
+        onOpen(node.id);
       },
       onKeyDown: (event) => {
-        if (event.key === "Enter" || event.key === " ") {
+        if (event.key === " ") {
           event.preventDefault();
-          pick(node.id);
+          pick(node);
+        } else if (event.key === "Enter") {
+          event.preventDefault();
+          onOpen(node.id);
         }
       },
     },
@@ -190,7 +193,7 @@ export function ChordView({ chord, inPage, onOpen, t, groupsLegend }) {
       h("text", {
         x: node.label.x, y: node.label.y, dy: node.label.dy, fontSize: node.label.fontSize,
         fill: node.label.fill, textAnchor: node.label.textAnchor, transform: node.label.transform,
-        fontWeight: focus === node.id ? 700 : 400,
+        fontWeight: focus === node.id || chord.focus?.id === node.id ? 700 : 400,
       }, node.label.text))));
 }
 
@@ -198,11 +201,11 @@ export function ChordView({ chord, inPage, onOpen, t, groupsLegend }) {
  * The sunburst on screen. A click on a block zooms on it, a click in the middle
  * goes back up, a click on a card opens it.
  */
-export function SunburstView({ burst, inPage, onOpen, onPath, t }) {
+export function SunburstView({ burst, inPage, selected, onSelect, onOpen, onPath, t }) {
   const [hover, setHover] = React.useState(null);
   const lit = hover && burst.arcs.find((arc) => arc.key === hover);
   const up = burst.trail.length ? burst.trail.slice(0, -1).map((node) => node.key) : null;
-  const act = (arc) => (arc.cardId ? onOpen(arc.cardId) : onPath(arc.path));
+  const act = (arc) => (arc.cardId ? onSelect({ id: arc.cardId, name: arc.label, isCard: true }) : onPath(arc.path));
   const label = burst.trail.length ? burst.trail[burst.trail.length - 1].label : t("allBlocks");
   return h(ZoomStage, {
     width: burst.width, height: burst.height, inPage, t, testId: "panorama-sunburst",
@@ -243,17 +246,59 @@ export function SunburstView({ burst, inPage, onOpen, onPath, t }) {
         event.stopPropagation();
         act(arc);
       },
+      onDoubleClick: (event) => {
+        event.stopPropagation();
+        if (arc.cardId) onOpen(arc.cardId);
+      },
       onKeyDown: (event) => {
-        if (event.key === "Enter" || event.key === " ") {
+        if (event.key === " ") {
           event.preventDefault();
           act(arc);
+        } else if (event.key === "Enter") {
+          event.preventDefault();
+          if (arc.cardId) onOpen(arc.cardId);
+          else act(arc);
         }
       },
     },
       h("title", null, arc.title),
-      h("path", { d: arc.d, fill: arc.fill, stroke: burst.paper, strokeWidth: 1 }),
+      h("path", {
+        d: arc.d, fill: arc.fill,
+        stroke: arc.cardId && arc.cardId === selected ? "currentColor" : burst.paper,
+        strokeWidth: arc.cardId && arc.cardId === selected ? 2.5 : 1,
+      }),
       arc.text && h("text", {
         x: arc.text.x, y: arc.text.y, dy: arc.text.dy, fontSize: arc.text.fontSize, fill: arc.text.fill,
         textAnchor: arc.text.textAnchor, transform: arc.text.transform, style: { pointerEvents: "none" },
       }, arc.text.text))));
+}
+
+/**
+ * What is selected in the chord, sunburst and Sankey views: its name, a
+ * button to open its card, and for the views of links the centring on it, one
+ * level of links after another.
+ */
+export function SelectionBar({ name, canCenter, centered, level, more, onOpen, onCenter, onLevel, onClear, t }) {
+  return h(mui.Paper, {
+    variant: "outlined",
+    "data-testid": "panorama-selection",
+    sx: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1, px: 1.5, py: 0.75, mb: 1 },
+  },
+    h(MaterialSymbol, { icon: "ads_click", size: 18 }),
+    h(mui.Typography, { variant: "subtitle2", noWrap: true, sx: { maxWidth: 320 } }, name),
+    h(mui.Button, { size: "small", startIcon: h(MaterialSymbol, { icon: "open_in_new", size: 18 }), onClick: onOpen }, t("openCard")),
+    canCenter && h(mui.Button, {
+      size: "small", variant: centered ? "contained" : "outlined",
+      startIcon: h(MaterialSymbol, { icon: "center_focus_strong", size: 18 }), onClick: onCenter,
+    }, t("centerOn")),
+    centered && h(mui.Box, { sx: { display: "flex", alignItems: "center", gap: 0.25 } },
+      h(mui.Tooltip, { title: t("lessLevel") }, h("span", null,
+        h(mui.IconButton, { size: "small", disabled: level <= 1, onClick: () => onLevel(level - 1), "aria-label": t("lessLevel") },
+          h(MaterialSymbol, { icon: "remove", size: 18 })))),
+      h(mui.Typography, { variant: "body2", sx: { minWidth: 64, textAlign: "center" } }, t("levelN", { n: level })),
+      h(mui.Tooltip, { title: t("moreLevel") }, h("span", null,
+        h(mui.IconButton, { size: "small", disabled: !more, onClick: () => onLevel(level + 1), "aria-label": t("moreLevel") },
+          h(MaterialSymbol, { icon: "add", size: 18 }))))),
+    h(mui.Box, { sx: { flex: 1 } }),
+    h(mui.IconButton, { size: "small", onClick: onClear, "aria-label": t("clearSelection") }, h(MaterialSymbol, { icon: "close", size: 18 })));
 }

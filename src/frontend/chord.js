@@ -67,6 +67,29 @@ export function chordLinks(cards, links, cardType) {
   return [...pairs.values()].map((pair) => ({ ...pair, weight: Math.max(1, pair.via.length) }));
 }
 
+/**
+ * The cards at most `level` links away from `id`, and whether one more level
+ * would bring others.
+ */
+export function neighbourhood(pairs, id, level) {
+  const next = new Map();
+  for (const { a, b } of pairs) {
+    if (!next.has(a)) next.set(a, []);
+    if (!next.has(b)) next.set(b, []);
+    next.get(a).push(b);
+    next.get(b).push(a);
+  }
+  const seen = new Set([id]);
+  let edge = [id];
+  for (let step = 0; step < level && edge.length; step += 1) {
+    const found = [];
+    for (const from of edge) for (const to of next.get(from) || []) if (!seen.has(to)) { seen.add(to); found.push(to); }
+    edge = found;
+  }
+  const more = edge.some((from) => (next.get(from) || []).some((to) => !seen.has(to)));
+  return { ids: seen, more };
+}
+
 const point = (r, angle) => [r * Math.sin(angle), -r * Math.cos(angle)];
 const fmt = (n) => Math.round(n * 100) / 100;
 const xy = ([x, y], cx, cy) => `${fmt(cx + x)} ${fmt(cy + y)}`;
@@ -88,15 +111,23 @@ function ribbon(cx, cy, r, [a0, a1], [b0, b1]) {
  * groups; `look` the colour a card takes from "Colour cards by"; `colors` the
  * page (paper, ink, muted). Cards without any link are left out and counted.
  */
-export function layoutChord(roots, { links: choice, cardType, look = () => ({}), colors, groupColor = () => NEUTRAL }) {
-  const placed = cardsInOrder(roots);
-  const links = chordLinks(placed.map((entry) => entry.card), parseLinks(choice), cardType);
+export function layoutChord(roots, { links: choice, cardType, look = () => ({}), colors, groupColor = () => NEUTRAL, focus = null }) {
+  let placed = cardsInOrder(roots);
+  let links = chordLinks(placed.map((entry) => entry.card), parseLinks(choice), cardType);
+  // Centred on a card: only the cards up to `focus.level` links away.
+  let more = false;
+  if (focus && placed.some((entry) => entry.card.id === focus.id)) {
+    const near = neighbourhood(links, focus.id, focus.level);
+    more = near.more;
+    placed = placed.filter((entry) => near.ids.has(entry.card.id));
+    links = links.filter((link) => near.ids.has(link.a) && near.ids.has(link.b));
+  } else focus = null;
   const degree = new Map();
   for (const link of links) {
     degree.set(link.a, (degree.get(link.a) || 0) + link.weight);
     degree.set(link.b, (degree.get(link.b) || 0) + link.weight);
   }
-  const shown = placed.filter((entry) => degree.has(entry.card.id));
+  const shown = placed.filter((entry) => degree.has(entry.card.id) || entry.card.id === focus?.id);
   const hidden = placed.length - shown.length;
   const usedGroups = [...new Set(shown.map((entry) => entry.group))];
 
@@ -186,5 +217,5 @@ export function layoutChord(roots, { links: choice, cardType, look = () => ({}),
     ...groups.map((g) => ({ shapes: [{ tag: "path", d: g.d, fill: g.color }], title: g.label })),
     ...drawn.map((n) => ({ shapes: [{ tag: "path", d: n.d, fill: n.color }, n.label], title: n.card.name })),
   ];
-  return { width: half * 2, height: half * 2, nodes: drawn, ribbons, groups, hidden, svgGroups: shapes };
+  return { width: half * 2, height: half * 2, nodes: drawn, ribbons, groups, hidden: focus ? 0 : hidden, focus, more, svgGroups: shapes };
 }

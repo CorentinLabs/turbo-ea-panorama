@@ -32,8 +32,20 @@ export default {
   allBlocks: "كل الكتل",
   // Back up
   zoomOutBlock: "رجوع للأعلى",
-  // Click a block to zoom on it, a card to open it.
-  sunburstHint: "انقر على كتلة لتكبيرها، وعلى بطاقة لفتحها.",
+  // Click a block to zoom on it, a card to select it. A double click opens the card.
+  sunburstHint: "انقر على كتلة لتكبيرها، وعلى بطاقة لتحديدها. النقر المزدوج يفتح البطاقة.",
+  // Open the card
+  openCard: "فتح البطاقة",
+  // Centre on it
+  centerOn: "التوسيط عليها",
+  // Level {n}
+  levelN: "المستوى {n}",
+  // One more level of links
+  moreLevel: "مستوى روابط إضافي",
+  // One level less
+  lessLevel: "مستوى أقل",
+  // Clear the selection
+  clearSelection: "مسح التحديد",
   // Linked by
   linkedBy: "مرتبطة عبر",
   // Direct links

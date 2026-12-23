@@ -48,6 +48,10 @@ Needs Turbo EA 2.247.0 or later.
   forward; click it to open it. Cards without any link are left out and counted below the circle.
 - **Sunburst**: the blocks as rings, the first level in the middle and the cards outside. Click a
   block to zoom on it, the middle to go back up, a card to open it.
+- In the chord, sunburst and Sankey views, a **click selects** a card and a bar above the view offers
+  **Open the card** and, for the chord and the Sankey, **Centre on it**: only the card and its links
+  stay, and **+** adds one more level of links (the links of the cards just reached). A double click
+  opens the card.
 - **Sankey diagram**: the blocks on the left, the cards in the middle and, on the right, what
   **Linked by** names. Point at a node to bring its flows forward; click a card to open it. The export
   is a PNG picture.

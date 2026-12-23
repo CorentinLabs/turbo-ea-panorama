@@ -271,3 +271,22 @@ test("sankey: blocks to cards to the linked type, a card placed twice has two fl
   assert.ok(sankey.flows.some((f) => f.source === "c:c" && f.target === "r:i"));
   assert.deepEqual(sankey.columns, [2, 3, 1]);
 });
+
+test("chord: centred on a card, one level of links after another", () => {
+  const app = (id, ...to) => card(id, { relations: to.map((related_id) => ({ related_type: "Application", related_id })) });
+  const pairs = chordModule.chordLinks([app("a", "b"), app("b", "c"), app("c", "d"), app("d")], chordModule.parseLinks("direct"), "Application");
+  const one = chordModule.neighbourhood(pairs, "a", 1);
+  assert.deepEqual([...one.ids].sort(), ["a", "b"]);
+  assert.equal(one.more, true);
+  assert.equal(chordModule.neighbourhood(pairs, "a", 3).more, false);
+});
+
+test("sankey: centred on a card, each card once, at the first level reached", async () => {
+  const { buildSankeyFocus } = await import(pathToFileURL(join(dir, "sankey.js")));
+  const via = (id, ...to) => card(id, { relations: to.map((related_id) => ({ related_type: "Interface", related_id, related_name: related_id })) });
+  const root = { key: "r", label: "R", color: "#333", children: [], cards: [via("a", "i1", "i2"), via("b", "i1", "i3"), via("c", "i2", "i3"), via("d", "i4")] };
+  const one = buildSankeyFocus([root], { links: "via:Interface", cardType: "Application", focus: { id: "a", level: 1 } });
+  assert.deepEqual(one.columns, [1, 1, 2, 2]);
+  assert.equal(one.more, false);
+  assert.equal(new Set(one.nodes.map((n) => n.name)).size, one.nodes.length);
+});

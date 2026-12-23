@@ -32,8 +32,20 @@ export default {
   allBlocks: "所有区块",
   // Back up
   zoomOutBlock: "返回上一级",
-  // Click a block to zoom on it, a card to open it.
-  sunburstHint: "点击区块可放大，点击卡片可打开。",
+  // Click a block to zoom on it, a card to select it. A double click opens the card.
+  sunburstHint: "点击区块可放大，点击卡片可选中。双击可打开卡片。",
+  // Open the card
+  openCard: "打开卡片",
+  // Centre on it
+  centerOn: "居中显示",
+  // Level {n}
+  levelN: "第 {n} 级",
+  // One more level of links
+  moreLevel: "增加一级关联",
+  // One level less
+  lessLevel: "减少一级",
+  // Clear the selection
+  clearSelection: "清除选择",
   // Linked by
   linkedBy: "关联方式",
   // Direct links

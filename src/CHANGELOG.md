@@ -3,6 +3,15 @@
 All notable changes to this extension are documented here, newest first, in
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [1.3.0] - 2026-12-23
+
+### Changed
+- In the chord, sunburst and Sankey views a click selects a card instead of opening it. A bar above the view names it, opens its card, and can centre the view on it. A double click still opens the card.
+- No more frame around a clicked element in these views; a thin line still marks it for keyboard users.
+
+### Added
+- Centre on a card, in the chord and Sankey views: only the card and what it is linked to stay, level after level. Level 1 shows its own links, "+" adds the links of the cards just reached, "−" takes them away. In the Sankey the blocks of the card are on the left and each level goes further right; a card is shown once, at the first level it is reached.
+
 ## [1.2.0] - 2026-12-23
 
 ### Added

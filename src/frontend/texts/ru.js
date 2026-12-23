@@ -32,8 +32,20 @@ export default {
   allBlocks: "Все блоки",
   // Back up
   zoomOutBlock: "Наверх",
-  // Click a block to zoom on it, a card to open it.
-  sunburstHint: "Нажмите на блок, чтобы приблизить его, на карточку, чтобы открыть её.",
+  // Click a block to zoom on it, a card to select it. A double click opens the card.
+  sunburstHint: "Нажмите на блок, чтобы приблизить его, на карточку, чтобы выбрать её. Двойной щелчок открывает карточку.",
+  // Open the card
+  openCard: "Открыть карточку",
+  // Centre on it
+  centerOn: "Центрировать",
+  // Level {n}
+  levelN: "Уровень {n}",
+  // One more level of links
+  moreLevel: "Ещё один уровень связей",
+  // One level less
+  lessLevel: "На уровень меньше",
+  // Clear the selection
+  clearSelection: "Снять выделение",
   // Linked by
   linkedBy: "Связаны через",
   // Direct links
