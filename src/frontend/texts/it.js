@@ -73,7 +73,7 @@ export default {
   exportPng: "Esporta in PNG",
   allBlocks: "Tutti i blocchi",
   zoomOutBlock: "Torna su",
-  sunburstHint: "Fai clic su un blocco per ingrandirlo, su una scheda per selezionarla. Un doppio clic apre la scheda.",
+  sunburstHint: "Fai clic su un blocco per ingrandirlo, su una scheda per aprirla di lato.",
   openCard: "Apri la scheda",
   wholeView: "Vista completa",
   clearSelection: "Annulla la selezione",

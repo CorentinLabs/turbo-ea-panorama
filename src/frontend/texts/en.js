@@ -73,7 +73,7 @@ export default {
   exportPng: "Export as PNG",
   allBlocks: "All blocks",
   zoomOutBlock: "Back up",
-  sunburstHint: "Click a block to zoom on it, a card to select it. A double click opens the card.",
+  sunburstHint: "Click a block to zoom on it, a card to open it on the side.",
   openCard: "Open the card",
   wholeView: "Whole view",
   clearSelection: "Clear the selection",

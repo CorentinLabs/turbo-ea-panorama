@@ -73,7 +73,7 @@ export default {
   exportPng: "Exportar em PNG",
   allBlocks: "Todos os blocos",
   zoomOutBlock: "Voltar",
-  sunburstHint: "Clique num bloco para ampliá-lo e numa ficha para selecioná-la. Um duplo clique abre a ficha.",
+  sunburstHint: "Clique num bloco para ampliá-lo e numa ficha para abri-la ao lado.",
   openCard: "Abrir a ficha",
   wholeView: "Vista completa",
   clearSelection: "Limpar a seleção",

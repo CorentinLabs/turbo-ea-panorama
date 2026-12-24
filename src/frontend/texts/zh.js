@@ -148,8 +148,8 @@ export default {
   allBlocks: "所有区块",
   // Back up
   zoomOutBlock: "返回上一级",
-  // Click a block to zoom on it, a card to select it. A double click opens the card.
-  sunburstHint: "点击区块可放大，点击卡片可选中。双击可打开卡片。",
+  // Click a block to zoom on it, a card to open it on the side.
+  sunburstHint: "点击区块可放大，点击卡片可在侧边打开。",
   // Open the card
   openCard: "打开卡片",
   // Whole view

@@ -148,8 +148,8 @@ export default {
   allBlocks: "Все блоки",
   // Back up
   zoomOutBlock: "Наверх",
-  // Click a block to zoom on it, a card to select it. A double click opens the card.
-  sunburstHint: "Нажмите на блок, чтобы приблизить его, на карточку, чтобы выбрать её. Двойной щелчок открывает карточку.",
+  // Click a block to zoom on it, a card to open it on the side.
+  sunburstHint: "Нажмите на блок, чтобы приблизить его, на карточку, чтобы открыть её сбоку.",
   // Open the card
   openCard: "Открыть карточку",
   // Whole view

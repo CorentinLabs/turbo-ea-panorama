@@ -425,7 +425,7 @@ function FilterBlock({ label, clearLabel, count, collapsed, onToggle, onClear, c
       h(MaterialSymbol, { icon: "filter_alt", size: 16, color: grey }),
       h(mui.Typography, { variant: "caption", color: "text.secondary", sx: { fontWeight: 600 } }, label),
       !!count && h(mui.Chip, { component: "span", size: "small", color: "primary", label: count, sx: { height: 18, fontSize: 11 } })),
-      !!count && h(mui.Chip, { size: "small", variant: "outlined", label: clearLabel, onDelete: onClear, sx: { fontSize: "0.7rem", height: 22 } })),
+      !!count && h(mui.Chip, { size: "small", variant: "outlined", label: clearLabel, onClick: onClear, onDelete: onClear, sx: { fontSize: "0.7rem", height: 22 } })),
     h(mui.Collapse, { in: !collapsed, id: `${id}-body`, role: "region", "aria-labelledby": `${id}-header` },
       h(mui.Box, { sx: { pt: 1, display: "flex", gap: 2, flexWrap: "wrap" } }, children)));
 }
@@ -950,6 +950,8 @@ function Report({ tools, types }) {
   const heading = `${typeLabel(type, locale)} · ${arrangeOptions.find((o) => o.value === arrange)?.label || ""}`;
   const pageTitle = saved.name || `${t("title")} — ${heading}`;
   const exportSvg = () => {
+    // The view is in the name, so that the exports of one page do not replace one another.
+    const fileBase = slug(`panorama ${saved.name || heading}${!saved.name && config.layout !== "plan" ? ` ${config.layout}` : ""}`);
     // The file is read on a white page, whatever the theme on screen.
     const day = new Date(date).toISOString().slice(0, 10);
     if (gridOn) {
@@ -957,7 +959,7 @@ function Report({ tools, types }) {
       const text = gridCsv(grid, { rowLabel: gridOptions.find((option) => option.value === gridRows)?.label, count: config.gridCount });
       const link = document.createElement("a");
       link.href = URL.createObjectURL(new Blob([`\ufeff${text}`], { type: "text/csv;charset=utf-8" }));
-      link.download = `${slug(`panorama ${saved.name || heading}`)}-${day}.csv`;
+      link.download = `${fileBase}-${day}.csv`;
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -980,7 +982,7 @@ function Report({ tools, types }) {
       Object.entries({ x: box.x - 20, y: box.y - 20, width: box.width + 40, height: box.height + 40, fill: palette.background.paper })
         .forEach(([key, value]) => paper.setAttribute(key, String(value)));
       copy.insertBefore(paper, copy.firstChild);
-      download(new XMLSerializer().serializeToString(copy), `${slug(`panorama ${saved.name || heading}`)}-${day}.svg`);
+      download(new XMLSerializer().serializeToString(copy), `${fileBase}-${day}.svg`);
       return;
     }
     if (sankeyOn) {
@@ -989,7 +991,7 @@ function Report({ tools, types }) {
       if (!chart || chart.isDisposed?.()) return;
       const link = document.createElement("a");
       link.href = chart.getDataURL({ type: "png", pixelRatio: 2, backgroundColor: "#ffffff" });
-      link.download = `${slug(`panorama ${saved.name || heading}`)}-${day}.png`;
+      link.download = `${fileBase}-${day}.png`;
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -1003,7 +1005,7 @@ function Report({ tools, types }) {
         + (chordOn ? ` · ${linkOptions.find((option) => option.value === links)?.label}` : ""),
       legend: [...groupsLegend, ...legend].map((entry) => ({ ...entry, width: measure(entry.label, 12) })),
     });
-    download(content, `${slug(`panorama ${saved.name || heading}`)}-${day}.svg`);
+    download(content, `${fileBase}-${day}.svg`);
   };
 
   const enterFull = () => {
@@ -1291,7 +1293,7 @@ function Report({ tools, types }) {
           onBack: () => goTrail(-1), onForward: () => goTrail(1), onWhole: wholeAgain,
           onOpen: () => pick?.id && setOpenCard(pick.id),
         }),
-        networkOn && net && h(NetworkTools, {
+        networkOn && net?.nodes.length > 0 && h(NetworkTools, {
           net, pick: pick && net.neighbours.has(pick.id) ? pick : null, level: netLevel, onLevel: setNetLevel,
           pathTo, onPathTo: setPathTo, found: netPath, onClear: () => setPick(null), t,
         }),

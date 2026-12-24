@@ -148,8 +148,8 @@ export default {
   allBlocks: "كل الكتل",
   // Back up
   zoomOutBlock: "رجوع للأعلى",
-  // Click a block to zoom on it, a card to select it. A double click opens the card.
-  sunburstHint: "انقر على كتلة لتكبيرها، وعلى بطاقة لتحديدها. النقر المزدوج يفتح البطاقة.",
+  // Click a block to zoom on it, a card to open it on the side.
+  sunburstHint: "انقر على كتلة لتكبيرها، وعلى بطاقة لفتحها على الجانب.",
   // Open the card
   openCard: "فتح البطاقة",
   // Whole view

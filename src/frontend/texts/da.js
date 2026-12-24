@@ -73,7 +73,7 @@ export default {
   exportPng: "Eksportér som PNG",
   allBlocks: "Alle blokke",
   zoomOutBlock: "Tilbage",
-  sunburstHint: "Klik på en blok for at zoome ind, på et kort for at vælge det. Et dobbeltklik åbner kortet.",
+  sunburstHint: "Klik på en blok for at zoome ind, på et kort for at åbne det i siden.",
   openCard: "Åbn kortet",
   wholeView: "Hele visningen",
   clearSelection: "Ryd markeringen",

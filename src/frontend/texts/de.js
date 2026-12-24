@@ -73,7 +73,7 @@ export default {
   exportPng: "Als PNG exportieren",
   allBlocks: "Alle Blöcke",
   zoomOutBlock: "Zurück nach oben",
-  sunburstHint: "Klicken Sie auf einen Block, um ihn zu vergrößern, auf eine Karte, um sie auszuwählen. Ein Doppelklick öffnet die Karte.",
+  sunburstHint: "Klicken Sie auf einen Block, um ihn zu vergrößern, auf eine Karte, um sie seitlich zu öffnen.",
   openCard: "Karte öffnen",
   wholeView: "Gesamtansicht",
   clearSelection: "Auswahl aufheben",
